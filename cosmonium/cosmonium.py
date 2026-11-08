@@ -209,6 +209,7 @@ class CosmoniumBase(ShowBase):
         self.app_panda_config(data)
         data.append("text-encoding utf8")
         data.append("paste-emit-keystrokes #f")
+        data.append("dpi-aware #t")
         # TODO: Still needed ?
         data.append("bounds-type box")
         data.append("sleep-precision 0.001")
