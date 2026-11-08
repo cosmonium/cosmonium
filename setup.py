@@ -53,7 +53,17 @@ include_modules = [
     'mistune.plugins.table',
     'mistune.plugins.task_lists',
     'mistune.plugins.url',
-    'numpy.core._multiarray_tests',
+    'numpy._core._dtype',
+    'numpy._core._dtype_ctypes',
+    'numpy._core._exceptions',
+    'numpy._core._internal',
+    'numpy._core._methods',
+    'numpy._core.arrayprint',
+    'numpy._core.numeric',
+    'numpy._core.printoptions',
+    'numpy._globals',
+    'numpy.dtypes',
+    'numpy.exceptions',
 ]
 
 for index, arg in enumerate(sys.argv):
