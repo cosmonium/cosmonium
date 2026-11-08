@@ -1,7 +1,7 @@
 #
 # This file is part of Cosmonium.
 #
-# Copyright (C) 2018-2025 Laurent Deru.
+# Copyright (C) 2018-2026 Laurent Deru.
 #
 # Cosmonium is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -25,6 +25,7 @@ import platformdirs
 from setuptools import setup
 
 from cosmonium.version import version_str
+from tools.dist.commands import bdist_apps_dmg
 
 # Add lib/ directory to import path to be able to load the c++ libraries
 sys.path.insert(0, 'lib')
@@ -34,8 +35,8 @@ sys.path.insert(0, 'third-party')
 sys.path.insert(0, 'third-party/cefpanda')
 sys.path.insert(0, 'third-party/gltf')
 
-
 app_name = 'cosmonium'
+
 log_filename = os.path.join(platformdirs.user_log_dir(app_name), 'output.log')
 requirements_path = None
 
@@ -153,7 +154,9 @@ config = {
             'installers': {
                 'manylinux1_x86_64': 'gztar',
                 'manylinux1_i686': 'gztar',
-                'macosx_10_9_x86_64': 'zip',
+                'macosx_10_9_x86_64': 'dmg',
+                'macosx_10_12_x86_64': 'dmg',
+                'macosx_12_0_arm64': 'dmg',
                 'win_amd64': 'nsis',
                 'win32': 'nsis',
             }
@@ -162,4 +165,5 @@ config = {
 }
 
 if __name__ == '__main__':
+    config['cmdclass'] = {'bdist_apps': bdist_apps_dmg}
     setup(**config)
