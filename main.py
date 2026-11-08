@@ -22,9 +22,10 @@
 import os
 import sys
 
-# Disable stdout block buffering
+# Disable stdout block buffering and enable utf-8 encoding for stdout and stderr
 sys.stdout.flush()
-sys.stdout = os.fdopen(sys.stdout.fileno(), 'w', buffering=1)
+sys.stdout = os.fdopen(sys.stdout.fileno(), 'w', buffering=1, encoding='utf-8', errors='replace')
+sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 # Add lib/ directory to import path to be able to load the c++ libraries
 sys.path.insert(1, 'lib')
