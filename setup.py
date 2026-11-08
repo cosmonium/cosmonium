@@ -147,7 +147,7 @@ config = {
             'macos_main_app': 'cosmonium',
             'log_filename': log_filename,
             'log_append': False,
-            'plugins': ['pandagl', 'p3ptloader', 'p3assimp', 'p3interrogatedb'],
+            'plugins': ['pandagl', 'p3openal_audio', 'p3ptloader', 'p3assimp', 'p3interrogatedb'],
             'icons': {
                 "cosmonium": [
                     "textures/cosmonium-512.png",
