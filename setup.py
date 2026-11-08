@@ -64,6 +64,7 @@ include_modules = [
     'numpy._globals',
     'numpy.dtypes',
     'numpy.exceptions',
+    'cefpython3.cefpython_py{}{}'.format(sys.version_info.major, sys.version_info.minor),
 ]
 
 for index, arg in enumerate(sys.argv):
