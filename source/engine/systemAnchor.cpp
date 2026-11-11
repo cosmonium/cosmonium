@@ -1,7 +1,7 @@
 /*
  * This file is part of Cosmonium.
  *
- * Copyright (C) 2018-2022 Laurent Deru.
+ * Copyright (C) 2018-2026 Laurent Deru.
  *
  * Cosmonium is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -92,7 +92,7 @@ SystemAnchor::get_label_text(void) const
 SystemAnchor *
 SystemAnchor::get_or_create_system(void)
 {
-  // A SystemAnchor is already a stellar system — return itself.
+  // A SystemAnchor is already a stellar system, return itself.
   return this;
 }
 

@@ -1167,11 +1167,14 @@ class StellarAnchor(AnchorBase):
             # TODO: The system name should be translated correctly
             system = SystemAnchor(None, system_orbit, system_rotation, LColor(0), [self.get_name() + " System"])
             system.set_primary(self)
-            if self.parent is not None:
-                self.parent.add_child_fast(system)
+            parent = self.parent
+            if parent is not None:
+                # The system replaces this anchor in its parent
+                parent.remove_child(self)
+                parent.add_child(system)
             orbit = LocalFixedPosition(frame=OrbitReferenceFrame(system), frame_position=LPoint3d())
             self.set_orbit(orbit)
-            system.add_child_fast(self)
+            system.add_child(self)
         return self.system
 
     def is_stellar(self) -> bool:
@@ -1411,7 +1414,7 @@ class SystemAnchor(StellarAnchor):
         return self
 
     def is_system(self) -> bool:
-        """Return True — this anchor represents a stellar system."""
+        """This anchor is a stellar system, return True."""
         return True
 
     def set_primary(self, primary: StellarAnchor | None) -> None:

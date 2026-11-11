@@ -27,6 +27,7 @@
 #include "infiniteFrustum.h"
 #include "settings.h"
 #include "astro.h"
+#include "py_panda.h"
 
 
 TypeHandle StellarAnchor::_type_handle;
@@ -72,10 +73,16 @@ StellarAnchor::get_or_create_system(void)
   PT(ReferenceFrame) system_frame = new J2000BarycentricEclipticReferenceFrame();
   PT(FixedRotation) system_rotation = new FixedRotation(LQuaterniond::ident_quat(), system_frame);
   // TODO: The system name should be translated correctly
-  _system = new SystemAnchor(nullptr, orbit, system_rotation, LColor(0), name_strings);
+  _system = new SystemAnchor(Py_None, orbit, system_rotation, LColor(0), name_strings);
   _system->set_primary(this);
+  // Keep a reference on this anchor until it is added to its system, the parent
+  // could hold the last one.
+  PT(StellarAnchor) self_ref = this;
   if (parent != nullptr) {
-    DCAST(SystemAnchor, parent)->add_child(_system);
+    // The system replaces this anchor in its parent.
+    PT(SystemAnchor) old_parent = DCAST(SystemAnchor, parent);
+    old_parent->remove_child(this);
+    old_parent->add_child(_system);
   }
 
   PT(ReferenceFrame) orbit_frame = new OrbitReferenceFrame(_system);
