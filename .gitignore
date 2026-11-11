@@ -4,8 +4,9 @@
 *.so
 *.o
 *.pdb
-build/
-dist/
+/build/
+/dist/
+source/build/
 source/CMakeCache.txt
 source/interrogate*
 source/interrogate*
