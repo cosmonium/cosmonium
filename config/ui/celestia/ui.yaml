@@ -1,5 +1,8 @@
 skin: skin.yaml
 shortcuts: shortcuts.yaml
+camera:
+  fixed: ../default/camera/fixed.yaml
+  surface-follow: ../default/camera/surface-follow.yaml
 menus: menus.yaml
 menubar: app-menu
 popup: popup

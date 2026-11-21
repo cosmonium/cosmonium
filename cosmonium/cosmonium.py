@@ -501,6 +501,17 @@ class Cosmonium(CosmoniumBase):
         if self.gui is None:
             self.gui = Gui(self.app_config, self, self.time, self.observer, self.mouse, self.autopilot)
 
+        # Load the key bindings
+        camera_entries = ((camera, self.gui.camera_bindings_config) for camera in self.camera_controllers)
+        for controller, bindings_config in camera_entries:
+            if not controller.actions:
+                continue
+            bindings = bindings_config.get(controller.get_id())
+            if bindings is not None:
+                controller.set_bindings(bindings, self.gui.ui_config_file)
+            else:
+                print("No key bindings defined for", controller.get_id())
+
         # TODO: Temporarily until event registration is split up between each class
         self.events_dispatcher = EventsDispatcher(self, self.time, self.observer, self.autopilot, self.gui, self.debug)
         EventsDispatcher.register_instance(self.events_dispatcher)

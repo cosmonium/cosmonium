@@ -44,6 +44,7 @@ import argparse  # noqa: E402
 import builtins  # noqa: E402
 from math import pi, pow  # noqa: E402
 
+from direct.showbase.DirectObject import DirectObject  # noqa: E402
 from direct.showbase.PythonUtil import clamp  # noqa: E402
 from direct.showbase.ShowBaseGlobal import globalClock  # noqa: E402
 from direct.task.TaskManagerGlobal import taskMgr  # noqa: E402
@@ -57,7 +58,7 @@ units.m = 1.0
 units.Km = 1000.0
 
 from cosmonium import mesh, settings  # noqa: E402
-from cosmonium.camera.base import CameraHolder, EventsControllerBase  # noqa: E402
+from cosmonium.camera.base import CameraHolder  # noqa: E402
 from cosmonium.controllers.position import CartesianMovementController, FlatSurfaceMovementController  # noqa: E402
 from cosmonium.cosmonium import CosmoniumBase  # noqa: E402
 from cosmonium.engine.c_settings import c_settings  # noqa: E402
@@ -79,6 +80,7 @@ from cosmonium.scene.scenemanager import C_CameraHolder, StaticSceneManager, rem
 from cosmonium.scene.sceneworld import CartesianWorld, SceneWorld  # noqa: E402
 from cosmonium.shadows.pssm import PSSMShadowMapShadowCaster  # noqa: E402
 from cosmonium.shadows.shadowmap import CustomShadowMapShadowCaster  # noqa: E402
+from cosmonium.ui.keybindings import KeyBindingsLoader, KeyBindingsMixin  # noqa: E402
 from cosmonium.ui.splash import NoSplash  # noqa: E402
 
 
@@ -342,13 +344,17 @@ class RalphWord(CartesianWorld):
             self.physics_instance.set_quat(LQuaternion(*self.anchor.get_absolute_orientation()))
 
 
-class RalphControl(EventsControllerBase):
+class RalphControl(KeyBindingsMixin, DirectObject):
+    bindings_description = 'ralph controller'
+
     def __init__(self, sun, engine):
-        EventsControllerBase.__init__(self)
+        self.base = builtins.base
+        self.init_bindings()
         self.sun = sun
         self.engine = engine
 
     def register_events(self):
+        self.register_bindings(self)
         self.accept("escape", sys.exit)
         self.accept("control-q", sys.exit)
         self.accept("w", self.engine.toggle_water)
@@ -373,10 +379,14 @@ class RalphControl(EventsControllerBase):
         self.accept('}', self.engine.incr_ambient, [+0.05])
         self.accept('space', self.engine.spawn_box)
 
-        self.accept("o", self.set_key, ["sun-left", True])  # , direct=True)
-        self.accept("o-up", self.set_key, ["sun-left", False])
-        self.accept("p", self.set_key, ["sun-right", True])  # , direct=True)
-        self.accept("p-up", self.set_key, ["sun-right", False])
+        self.accept("o", self._set_key, ["sun-left", True])  # , direct=True)
+        self.accept("o-up", self._set_key, ["sun-left", False])
+        self.accept("p", self._set_key, ["sun-right", True])  # , direct=True)
+        self.accept("p-up", self._set_key, ["sun-right", False])
+
+    def remove_events(self):
+        self.remove_bindings(self)
+        self.ignore_all()
 
     def toggle_lod_freeze(self):
         settings.debug_lod_freeze = not settings.debug_lod_freeze
@@ -405,9 +415,9 @@ class RalphControl(EventsControllerBase):
         print(taskMgr)
 
     def update(self, time, dt):
-        if self.keymap.get("sun-left"):
+        if self.key_map.get("sun-left"):
             self.sun.set_light_angle(self.sun.light_angle + 30 * dt)
-        if self.keymap.get("sun-right"):
+        if self.key_map.get("sun-right"):
             self.sun.set_light_angle(self.sun.light_angle - 30 * dt)
 
     def get_point_radiance(self, distance):
@@ -626,6 +636,7 @@ class RoamingRalphDemo(CosmoniumBase):
 
         self.camera_controller = self.ralph_config.camera_controller
         self.camera_controller.set_terrain(self.terrain_world)
+        self.load_bindings(self.camera_controller, 'camera')
         self.camera_controller.activate(self.observer, self.ralph_world.anchor)
 
         self.controller = RalphControl(self.worlds.lights.lights[0], self)
@@ -657,6 +668,15 @@ class RoamingRalphDemo(CosmoniumBase):
         self.taskMgr.add(self.main_update_task, "main-update-task", sort=settings.main_update_task_sort)
         self.taskMgr.add(self.update_lod_task, "update_lod-task", sort=settings.update_lod_task_sort)
         self.taskMgr.add(self.update_instances_task, "update-instances-task", sort=settings.update_instances_task_sort)
+
+    def load_bindings(self, controller, group):
+        # Ralph has no UI configuration, use the key bindings of the default one
+        if not controller.actions:
+            return
+        bindings_file = os.path.join(
+            self.app_config.main_dir, 'config/ui/default', group, controller.get_id() + '.yaml'
+        )
+        controller.set_bindings(KeyBindingsLoader().load(bindings_file), bindings_file)
 
     def main_update_task(self, task):
         dt = globalClock.get_dt()

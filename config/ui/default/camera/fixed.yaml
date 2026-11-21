@@ -1,0 +1,5 @@
+# Key bindings for the fixed camera controller.
+
+bindings:
+  look-back: "*"
+  mouse-rotate: mouse1

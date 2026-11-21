@@ -1,18 +1,4 @@
 # Keyboard and mouse shortcuts for the default UI skin.
-#
-# Shortcuts are grouped by category, which is used to organize the generated
-# control help document (see `gui-show-help`). Each shortcut defines the
-# event it triggers and one or more `keys` (a single key combination, or a
-# list of them). A shortcut may declare `args`, sent along with the event, to
-# avoid having to define a new event for every variant of an action (e.g.
-# `select-object` reuses the same event for every digit key, only the
-# argument changes). Shortcuts sharing the same `link` id are variants of the
-# same action (e.g. increase/decrease a value) and are merged into a single
-# entry in the control help document.
-#
-# An event's description, shown in that document, is defined in code (see
-# `cosmonium/ui/shortcut_descriptions.py`) since it does not depend on the
-# skin. A shortcut can set its own `description` to override it.
 
 - category: Application
   shortcuts:

@@ -1,6 +1,4 @@
-# Keyboard and mouse shortcuts for the Celestia-compatible UI skin.
-#
-# See `config/ui/default/shortcuts.yaml` for a description of the file format.
+# Keyboard and mouse shortcuts for the Celestia UI skin.
 
 - category: Application
   shortcuts:

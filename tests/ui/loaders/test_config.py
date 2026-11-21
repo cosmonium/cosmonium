@@ -176,3 +176,36 @@ class TestUIConfigLoaderSkinVariants:
         UIConfigLoader(gui).load(basic_ui_config)
 
         assert gui.active_skin_variant == 'light'
+
+
+class TestUIConfigLoaderKeyBindings:
+    """Tests for the loading of the key bindings in UIConfigLoader.load()."""
+
+    @pytest.fixture
+    def bindings_ui_config(self):
+        with tempfile.TemporaryDirectory() as ui_config_dir:
+            os.mkdir(os.path.join(ui_config_dir, 'camera'))
+            _write(os.path.join(ui_config_dir, 'camera', 'fixed.yaml'), "bindings:\n  look-back: b\n")
+            ui_config_file = os.path.join(ui_config_dir, 'ui.yaml')
+            _write(
+                ui_config_file,
+                "camera:\n  fixed: camera/fixed.yaml\n",
+            )
+            yield ui_config_file
+
+    def test_bindings_are_loaded_for_each_camera_controller(self, init_registry, bindings_ui_config):
+        gui = MockGUI()
+        gui.skin_variant_override = None
+
+        UIConfigLoader(gui).load(bindings_ui_config)
+
+        assert set(gui.camera_bindings_config) == {'fixed'}
+        assert gui.camera_bindings_config['fixed'].resolve('linux') == {'look-back': ['b']}
+
+    def test_no_bindings_when_not_configured(self, init_registry, basic_ui_config):
+        gui = MockGUI()
+        gui.skin_variant_override = None
+
+        UIConfigLoader(gui).load(basic_ui_config)
+
+        assert gui.camera_bindings_config == {}

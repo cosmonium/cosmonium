@@ -5,6 +5,9 @@ skin_variants:
 default_skin_variant: dark
 shortcuts: shortcuts.yaml
 menus: menus.yaml
+camera:
+  fixed: camera/fixed.yaml
+  surface-follow: camera/surface-follow.yaml
 popup: popup
 hud: hud.yaml
 dock: dock.yaml

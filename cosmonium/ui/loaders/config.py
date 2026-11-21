@@ -25,12 +25,14 @@ Main UI configuration loader.
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Dict, Optional
 
 from ... import settings
+from ...parsers.schemas.keybindings import KeyBindingsConfig
 from ...parsers.validator import ConfigValidator
 from ...parsers.yamlloader import YamlLoader
 from ..config.models import UIConfigModel
+from ..keybindings import KeyBindingsLoader
 from ..skin import SkinVariant
 from .dock import DockLoader
 from .hud import HUDLoader
@@ -62,6 +64,7 @@ class UIConfigLoader:
         hud_loader: HUDLoader for HUD loading
         skin_loader: SkinLoader for skin loading
         shortcuts_loader: ShortcutsLoader for shortcuts loading
+        key_bindings_loader: KeyBindingsLoader for the key bindings of the controllers
     """
 
     def __init__(self, gui: Gui) -> None:
@@ -83,6 +86,7 @@ class UIConfigLoader:
         self.skin_loader = SkinLoader(gui, self.validator)
         self.shortcuts_loader = ShortcutsLoader(gui, self.validator)
         self.tips_loader = TipsLoader(gui, self.validator)
+        self.key_bindings_loader = KeyBindingsLoader(self.validator)
 
     def _resolve_path(self, path: Optional[str], basedir: str) -> Optional[str]:
         """
@@ -101,6 +105,22 @@ class UIConfigLoader:
             return path
         return os.path.join(basedir, path)
 
+    def _load_bindings(self, files: Optional[Dict[str, str]], basedir: str) -> Dict[str, KeyBindingsConfig]:
+        """
+        Load the key bindings files of a group of controllers.
+
+        Args:
+            files: Mapping of controller id to path of its key bindings file
+            basedir: Base directory for relative paths
+
+        Returns:
+            Mapping of controller id to its key bindings
+        """
+        return {
+            controller_id: self.key_bindings_loader.load(self._resolve_path(path, basedir))
+            for controller_id, path in (files or {}).items()
+        }
+
     def load(self, ui_config_file: str) -> None:
         """
         Load complete UI configuration from a main config file and apply directly to GUI.
@@ -110,6 +130,7 @@ class UIConfigLoader:
 
         The main config file should contain paths to component-specific files:
         - shortcuts: path to shortcuts.yaml
+        - camera: mapping of camera controller id to path of the key bindings yaml file of the controller
         - menus: path to menu.yaml
         - menubar: name of the named menu (from 'menus') to use as the menubar
         - popup: name of the named menu (from 'menus') to use as the popup menu
@@ -164,6 +185,9 @@ class UIConfigLoader:
             self.gui.shortcuts_config = self.shortcuts_loader.load(shortcuts_file)
         else:
             self.gui.shortcuts_config = []
+
+        # Load the key bindings of the camera controllers
+        self.gui.camera_bindings_config = self._load_bindings(data.camera, basedir)
 
         # Load named menus.
         self.gui.named_menus = {}

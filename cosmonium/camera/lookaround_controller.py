@@ -1,7 +1,7 @@
 #
 # This file is part of Cosmonium.
 #
-# Copyright (C) 2018-2025 Laurent Deru.
+# Copyright (C) 2018-2026 Laurent Deru.
 #
 # Cosmonium is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -26,6 +26,10 @@ from .base import BaseCameraController
 
 
 class LookAroundCameraController(BaseCameraController):
+    """Camera that can be rotated around the reference anchor.
+
+    Note: No user control i supported yet except mouse look at."""
+
     camera_mode = BaseCameraController.LOOK_AROUND
 
     def get_name(self):

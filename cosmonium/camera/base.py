@@ -1,7 +1,7 @@
 #
 # This file is part of Cosmonium.
 #
-# Copyright (C) 2018-2025 Laurent Deru.
+# Copyright (C) 2018-2026 Laurent Deru.
 #
 # Cosmonium is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -30,6 +30,7 @@ from ..astro.frame import AbsoluteReferenceFrame
 from ..engine.anchors import CameraAnchor
 from ..engine.frustum import InfiniteFrustum
 from ..mathutil.quaternion import relative_rotation
+from ..ui.keybindings import KeyBindingsMixin
 
 
 class CameraBase(object):
@@ -334,27 +335,13 @@ class CameraHolder(CameraBase):
         self.anchor.pixel_size = self.pixel_size
 
 
-class EventsControllerBase(DirectObject):
-    wheel_event_duration = 0.1
+class BaseCameraController(KeyBindingsMixin, DirectObject):
+    """Base class for camera controllers providing shared functionality.
 
-    def __init__(self):
-        self.base = builtins.base
-        self.keymap = {}
-
-    def set_key(self, key, state, *keys):
-        self.keymap[key] = state
-        for key in keys:
-            self.keymap[key] = state
-
-    def register_events(self):
-        pass
-
-    def remove_events(self):
-        self.ignore_all()
-
-
-class BaseCameraController(EventsControllerBase):
-    """Base class for camera controllers providing shared functionality."""
+    The keys of the actions declared by a subclass (see
+    :meth:`~cosmonium.ui.keybindings.KeyBindingsMixin.add_action`) are not hardcoded, they are provided by a key
+    bindings file (see :meth:`~cosmonium.ui.keybindings.KeyBindingsMixin.set_bindings`).
+    """
 
     camera_type = None
     FIXED = 'fixed'
@@ -362,8 +349,12 @@ class BaseCameraController(EventsControllerBase):
     LOOK_AROUND = 'look-around'
     FOLLOW = 'follow'
 
+    bindings_description = 'camera controller'
+    wheel_event_duration = 0.1
+
     def __init__(self):
-        EventsControllerBase.__init__(self)
+        self.base = builtins.base
+        self.init_bindings()
         self.camera = None
         self.reference_anchor = None
         self.reference_position = LPoint3d()
@@ -371,6 +362,13 @@ class BaseCameraController(EventsControllerBase):
         self.current_interval = None
         self._frame_position = LPoint3d()
         self._frame_orientation = LQuaterniond()
+
+    def register_events(self):
+        self.register_bindings(self)
+
+    def remove_events(self):
+        self.remove_bindings(self)
+        self.ignore_all()
 
     def get_name(self):
         return ''

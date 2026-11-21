@@ -1,7 +1,7 @@
 #
 # This file is part of Cosmonium.
 #
-# Copyright (C) 2018-2025 Laurent Deru.
+# Copyright (C) 2018-2026 Laurent Deru.
 #
 # Cosmonium is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 #
 
 
+from functools import partial
 from math import pi
 
 from panda3d.core import LQuaterniond, LVector3d, look_at
@@ -27,6 +28,10 @@ from .base import BaseCameraController, OrbitTargetHelper
 
 
 class FollowCameraController(BaseCameraController):
+    """Camera following the reference anchor.
+
+    Note: No user control is supported yet."""
+
     camera_mode = BaseCameraController.FOLLOW
 
     def __init__(self):
@@ -77,6 +82,17 @@ class FollowCameraController(BaseCameraController):
 
 
 class SurfaceFollowCameraController(BaseCameraController):
+    """Camera following the reference anchor over a terrain.
+
+    The supported actions are:
+
+    * ``mouse-orbit``: orbit around the reference anchor with the mouse as long as the key is held.
+    * ``orbit-up``, ``orbit-down``, ``orbit-left``, ``orbit-right``: orbit around the reference anchor.
+    * ``wheel-approach``, ``wheel-recede``: move closer to / further from the reference anchor.
+
+    Note: Orbiting is only possible if ``orbit_body`` is set and changing the distance if ``change_distance`` is set.
+    """
+
     camera_mode = BaseCameraController.FOLLOW
     STATE_DEFAULT = 'default'
     STATE_ORBIT_MOUSE = 'orbit-mouse'
@@ -97,6 +113,11 @@ class SurfaceFollowCameraController(BaseCameraController):
         self.distance = 5.0
         self.max_distance = 2.0
         self.reference_distance = self.min_distance
+        self.add_action('mouse-orbit', self.mouse_click_event, self.mouse_release_event)
+        for action in ('orbit-up', 'orbit-down', 'orbit-left', 'orbit-right'):
+            self.add_hold_action(action)
+        self.add_action('wheel-approach', partial(self.wheel_event, -0.1))
+        self.add_action('wheel-recede', partial(self.wheel_event, 0.1))
 
     def get_name(self):
         return _('Follow camera')
@@ -108,26 +129,6 @@ class SurfaceFollowCameraController(BaseCameraController):
         self.distance = kwargs.get('distance', self.distance)
         self.max_distance = kwargs.get('max', self.max_distance)
         self.reference_distance = self.distance
-
-    def register_events(self):
-        if self.orbit_body:
-            self.accept("mouse1", self.mouse_click_event)
-            self.accept("mouse1-up", self.mouse_release_event)
-            self.accept("shift-arrow_left", self.set_key, ['shift-left', 1])
-            self.accept("shift-arrow_right", self.set_key, ['shift-right', 1])
-            self.accept("arrow_left-up", self.set_key, ['shift-left', 0])
-            self.accept("arrow_right-up", self.set_key, ['shift-right', 0])
-            self.accept("shift-arrow_up", self.set_key, ['shift-up', 1])
-            self.accept("shift-arrow_down", self.set_key, ['shift-down', 1])
-            self.accept("arrow_up-up", self.set_key, ['shift-up', 0])
-            self.accept("arrow_down-up", self.set_key, ['shift-down', 0])
-        if self.change_distance:
-            if settings.invert_wheel:
-                self.accept("wheel_up", self.do_change_distance, [0.1])
-                self.accept("wheel_down", self.do_change_distance, [-0.1])
-            else:
-                self.accept("wheel_up", self.do_change_distance, [-0.1])
-                self.accept("wheel_down", self.do_change_distance, [0.1])
 
     def set_terrain(self, terrain):
         self.terrain = terrain
@@ -145,7 +146,7 @@ class SurfaceFollowCameraController(BaseCameraController):
         return orientation
 
     def mouse_click_event(self):
-        if not self.state == self.STATE_DEFAULT:
+        if not self.orbit_body or not self.state == self.STATE_DEFAULT:
             return
         orientation = self.calc_projected_orientation()
         self.mouse_control = OrbitTargetHelper(self.base, self.camera.anchor)
@@ -156,6 +157,13 @@ class SurfaceFollowCameraController(BaseCameraController):
         if self.state == self.STATE_ORBIT_MOUSE:
             self.mouse_control = None
             self.state = self.STATE_DEFAULT
+
+    def wheel_event(self, step):
+        if not self.change_distance:
+            return
+        if settings.invert_wheel:
+            step = -step
+        self.do_change_distance(step)
 
     def do_change_distance(self, step):
         vector_to_reference = self.reference_anchor.get_local_position() - self.camera.get_local_position()
@@ -189,11 +197,11 @@ class SurfaceFollowCameraController(BaseCameraController):
 
     def update(self, time, dt):
         if self.state == self.STATE_DEFAULT:
-            if (
-                self.keymap.get('shift-left')
-                or self.keymap.get('shift-right')
-                or self.keymap.get('shift-up')
-                or self.keymap.get('shift-down')
+            if self.orbit_body and (
+                self.key_map['orbit-left']
+                or self.key_map['orbit-right']
+                or self.key_map['orbit-up']
+                or self.key_map['orbit-down']
             ):
                 orientation = self.calc_projected_orientation()
                 self.mouse_control = OrbitTargetHelper(self.base, self.camera.anchor)
@@ -207,16 +215,16 @@ class SurfaceFollowCameraController(BaseCameraController):
             self.update_limits()
         elif self.state == self.STATE_ORBIT_KEYBOARD:
             key_pressed = False
-            if self.keymap.get('shift-left'):
+            if self.key_map['orbit-left']:
                 key_pressed = True
                 self.mouse_control.delta_x += dt
-            if self.keymap.get('shift-right'):
+            if self.key_map['orbit-right']:
                 key_pressed = True
                 self.mouse_control.delta_x -= dt
-            if self.keymap.get('shift-up'):
+            if self.key_map['orbit-up']:
                 key_pressed = True
                 self.mouse_control.delta_y += dt
-            if self.keymap.get('shift-down'):
+            if self.key_map['orbit-down']:
                 key_pressed = True
                 self.mouse_control.delta_y -= dt
             self.mouse_control.update()

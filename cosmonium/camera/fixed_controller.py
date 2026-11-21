@@ -1,7 +1,7 @@
 #
 # This file is part of Cosmonium.
 #
-# Copyright (C) 2018-2025 Laurent Deru.
+# Copyright (C) 2018-2026 Laurent Deru.
 #
 # Cosmonium is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -26,6 +26,14 @@ from .base import BaseCameraController, RotateAnchorHelper
 
 
 class FixedCameraController(BaseCameraController):
+    """Camera fixed relative to the reference anchor.
+
+    The supported actions are:
+
+    * ``look-back``: turn the camera around.
+    * ``mouse-rotate``: rotate the camera with the mouse as long as the key is held.
+    """
+
     camera_mode = BaseCameraController.FIXED
     STATE_DEFAULT = 'default'
     STATE_MOUSE_DRAG = 'mouse-drag'
@@ -33,6 +41,8 @@ class FixedCameraController(BaseCameraController):
     def __init__(self):
         BaseCameraController.__init__(self)
         self.state = self.STATE_DEFAULT
+        self.add_action('look-back', self.look_back)
+        self.add_action('mouse-rotate', self.mouse_click_event, self.mouse_release_event)
 
     def get_name(self):
         return _('Fixed camera')
@@ -46,11 +56,6 @@ class FixedCameraController(BaseCameraController):
         if reference_position is None:
             reference_position = -LVector3d().forward() * self.reference_anchor.get_apparent_radius() * distance
         self.set_reference_position(reference_position)
-
-    def register_events(self):
-        self.accept('*', self.look_back)
-        self.accept("mouse1", self.mouse_click_event)
-        self.accept("mouse1-up", self.mouse_release_event)
 
     def mouse_click_event(self):
         if not self.state == self.STATE_DEFAULT:

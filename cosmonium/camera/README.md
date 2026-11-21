@@ -8,7 +8,6 @@ This package contains the camera system for Cosmonium.
 
 - **CameraBase**: Base class for camera functionality including field of view, zoom, and pixel calculations
 - **CameraHolder**: Main camera holder with anchor and scattering support
-- **EventsControllerBase**: Base class for event handling
 - **BaseCameraController**: Base class for all camera controllers with shared functionality
 - **CameraController**: Alias for BaseCameraController (backward compatibility)
 - **OrbitTargetHelper**: Helper class for orbiting around targets

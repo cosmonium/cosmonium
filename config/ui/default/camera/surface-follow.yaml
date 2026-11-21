@@ -1,0 +1,10 @@
+# Key bindings for the surface follow camera controller.
+
+bindings:
+  mouse-orbit: mouse1
+  orbit-up: shift-arrow_up
+  orbit-down: shift-arrow_down
+  orbit-left: shift-arrow_left
+  orbit-right: shift-arrow_right
+  wheel-approach: wheel_up
+  wheel-recede: wheel_down
