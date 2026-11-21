@@ -21,28 +21,25 @@
 from __future__ import annotations
 
 from math import pi
-from typing import TYPE_CHECKING
 
 from direct.showbase.ShowBaseGlobal import globalClock
 
 from ..astro import units
 from .interactive import InteractiveNavigationController
 
-if TYPE_CHECKING:
-    from direct.showbase import DirectObject
-
 
 class ControlNav(InteractiveNavigationController):
     """Direct body-control navigation controller.
 
     Drives a scene entity (e.g. a vehicle or character) through the world by
-    delegating to the entity's movement controller:
+    delegating to the entity's movement controller.
 
-    * **Up / Down** — move forward / backward.
-    * **Left / Right** — rotate the body left / right.
-    * **Home / End** (or mouse-wheel) — altitude change (no-op by default, but
-      subclasses or external logic can override :meth:`change_altitude`).
-    * **a** (hold) — fast movement (10x base speed).
+    Available actions are:
+    * ``move-forward``, ``move-backward``: move the body forward / backward.
+    * ``turn-left``, ``turn-right``: rotate the body left / right.
+    * ``approach``, ``recede``: change the altitude of the body (no-op by default, see :meth:`change_altitude`).
+    * ``wheel-approach``, ``wheel-recede``: same as above, triggered by the mouse wheel.
+    * ``fast``: move at 10x base speed while engaged.
 
     Requires a movement controller to be set via :meth:`set_controller`.
     """
@@ -57,6 +54,10 @@ class ControlNav(InteractiveNavigationController):
     def __init__(self) -> None:
         InteractiveNavigationController.__init__(self)
         self.speed_factor = 1.0
+        for action in ('move-forward', 'move-backward', 'turn-left', 'turn-right', 'approach', 'recede'):
+            self.add_hold_action(action)
+        self.add_wheel_actions()
+        self.add_action('fast', self.fast, self.slow)
 
     def get_name(self) -> str:
         """Return the human-readable name for this navigation mode.
@@ -82,54 +83,6 @@ class ControlNav(InteractiveNavigationController):
         """
         return True
 
-    def register_events(self, event_ctrl: DirectObject) -> None:
-        """Register all keyboard and mouse events for body-control navigation."""
-        self.key_map = {
-            "left": 0,
-            "right": 0,
-            "up": 0,
-            "down": 0,
-            "home": 0,
-            "end": 0,
-        }
-        event_ctrl.accept("arrow_up", self.set_key, ['up', 1])
-        event_ctrl.accept("arrow_up-up", self.set_key, ['up', 0])
-        event_ctrl.accept("arrow_down", self.set_key, ['down', 1])
-        event_ctrl.accept("arrow_down-up", self.set_key, ['down', 0])
-        event_ctrl.accept("arrow_left", self.set_key, ['left', 1])
-        event_ctrl.accept("arrow_left-up", self.set_key, ['left', 0])
-        event_ctrl.accept("arrow_right", self.set_key, ['right', 1])
-        event_ctrl.accept("arrow_right-up", self.set_key, ['right', 0])
-        event_ctrl.accept("home", self.set_key, ['home', 1])
-        event_ctrl.accept("home-up", self.set_key, ['home', 0])
-        event_ctrl.accept("end", self.set_key, ['end', 1])
-        event_ctrl.accept("end-up", self.set_key, ['end', 0])
-
-        self.register_wheel_events(event_ctrl)
-
-        event_ctrl.accept("a", self.fast)
-        event_ctrl.accept("a-up", self.slow)
-
-    def remove_events(self, event_ctrl: DirectObject) -> None:
-        """Unregister all events registered by register_events."""
-        event_ctrl.ignore("arrow_up")
-        event_ctrl.ignore("arrow_up-up")
-        event_ctrl.ignore("arrow_down")
-        event_ctrl.ignore("arrow_down-up")
-        event_ctrl.ignore("arrow_left")
-        event_ctrl.ignore("arrow_left-up")
-        event_ctrl.ignore("arrow_right")
-        event_ctrl.ignore("arrow_right-up")
-        event_ctrl.ignore("home")
-        event_ctrl.ignore("home-up")
-        event_ctrl.ignore("end")
-        event_ctrl.ignore("end-up")
-
-        self.remove_wheel_events(event_ctrl)
-
-        event_ctrl.ignore("a")
-        event_ctrl.ignore("a-up")
-
     def fast(self) -> None:
         """Engage fast movement (10x base speed)."""
         self.speed_factor = 10.0
@@ -149,24 +102,24 @@ class ControlNav(InteractiveNavigationController):
             dt: Elapsed time since the previous tick (seconds).
         """
         is_moving = False
-        if self.key_map['up']:
+        if self.key_map['move-forward']:
             self.step(self.speed * self.speed_factor * dt)
             is_moving = True
 
-        if self.key_map['down']:
+        if self.key_map['move-backward']:
             self.step(-self.speed * self.speed_factor * dt)
             is_moving = True
 
-        if self.key_map['left']:
+        if self.key_map['turn-left']:
             self.turn(self.rot_step_per_sec * dt)
 
-        if self.key_map['right']:
+        if self.key_map['turn-right']:
             self.turn(-self.rot_step_per_sec * dt)
 
-        if self.key_map['home']:
+        if self.key_map['approach']:
             self.change_altitude(self.distance_speed * dt)
 
-        if self.key_map['end']:
+        if self.key_map['recede']:
             self.change_altitude(-self.distance_speed * dt)
 
         if self.wheel_event_time + self.wheel_event_duration > globalClock.get_real_time():
@@ -189,7 +142,7 @@ class ControlNav(InteractiveNavigationController):
     def change_altitude(self, rate: float) -> None:
         """Altitude adjustment hook (no-op in this controller).
 
-        ControlNav does not implement altitude adjustment directly —
+        ControlNav does not implement altitude adjustment directly:
         the controlled entity handles vertical movement through its own physics.
         This method exists to satisfy the interface contract shared by other
         interactive controllers. Override in a subclass if altitude control is

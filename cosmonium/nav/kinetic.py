@@ -21,26 +21,23 @@
 from __future__ import annotations
 
 from math import pi
-from typing import TYPE_CHECKING
 
 from panda3d.core import LVector3d
 
 from ..astro import units
 from .interactive import InteractiveNavigationController
 
-if TYPE_CHECKING:
-    from direct.showbase import DirectObject
-
 
 class KineticNav(InteractiveNavigationController):
     """Physics-driven (kinetic) navigation controller.
 
     Sends velocity commands to a physics-based movement controller instead of
-    issuing discrete step/turn calls:
+    issuing discrete step/turn calls.
 
-    * **Up / Down** — set forward/backward velocity.
-    * **Left / Right** — rotate left / right.
-    * **Space** — jump (when supported by the physics controller).
+    Available actions are:
+    * ``move-forward``, ``move-backward``: set forward/backward velocity.
+    * ``turn-left``, ``turn-right``: rotate left / right.
+    * ``jump``: jump (when supported by the physics controller).
 
     Requires a movement controller to be set via :meth:`set_controller`.
     """
@@ -49,12 +46,14 @@ class KineticNav(InteractiveNavigationController):
     rot_step_per_sec = pi / 4
     #: Base movement speed in kilometres.
     speed = 10 * units.m
-    #: Unused — kept for API consistency with other nav controllers.
+    #: Unused, kept for API consistency with other nav controllers.
     distance_speed = 2.0
 
     def __init__(self) -> None:
         InteractiveNavigationController.__init__(self)
         self.speed_factor = 1.0
+        for action in ('move-forward', 'move-backward', 'turn-left', 'turn-right', 'jump'):
+            self.add_hold_action(action)
 
     def get_name(self) -> str:
         """Return the human-readable name for this navigation mode.
@@ -80,33 +79,6 @@ class KineticNav(InteractiveNavigationController):
         """
         return True
 
-    def register_events(self, event_ctrl: DirectObject) -> None:
-        """Register all keyboard events for kinetic navigation."""
-        self.key_map = {"left": 0, "right": 0, "up": 0, "down": 0, "home": 0, "end": 0, "jump": 0}
-        event_ctrl.accept("arrow_up", self.set_key, ['up', 1])
-        event_ctrl.accept("arrow_up-up", self.set_key, ['up', 0])
-        event_ctrl.accept("arrow_down", self.set_key, ['down', 1])
-        event_ctrl.accept("arrow_down-up", self.set_key, ['down', 0])
-        event_ctrl.accept("arrow_left", self.set_key, ['left', 1])
-        event_ctrl.accept("arrow_left-up", self.set_key, ['left', 0])
-        event_ctrl.accept("arrow_right", self.set_key, ['right', 1])
-        event_ctrl.accept("arrow_right-up", self.set_key, ['right', 0])
-        event_ctrl.accept(" ", self.set_key, ['jump', 1])
-        event_ctrl.accept(" -up", self.set_key, ['jump', 0])
-
-    def remove_events(self, event_ctrl: DirectObject) -> None:
-        """Unregister all events registered by register_events."""
-        event_ctrl.ignore("arrow_up")
-        event_ctrl.ignore("arrow_up-up")
-        event_ctrl.ignore("arrow_down")
-        event_ctrl.ignore("arrow_down-up")
-        event_ctrl.ignore("arrow_left")
-        event_ctrl.ignore("arrow_left-up")
-        event_ctrl.ignore("arrow_right")
-        event_ctrl.ignore("arrow_right-up")
-        event_ctrl.ignore(" ")
-        event_ctrl.ignore(" -up")
-
     def update(self, time: float, dt: float) -> None:
         """Advance kinetic-navigation state by one tick.
 
@@ -120,15 +92,15 @@ class KineticNav(InteractiveNavigationController):
         """
         is_moving = False
         speed = LVector3d(0, 0, 0)
-        y = self.key_map['up'] - self.key_map['down']
+        y = self.key_map['move-forward'] - self.key_map['move-backward']
         if y:
             speed.set_y(y * self.speed * self.speed_factor)
             is_moving = True
 
-        if self.key_map['left']:
+        if self.key_map['turn-left']:
             self.turn(self.rot_step_per_sec * dt)
 
-        if self.key_map['right']:
+        if self.key_map['turn-right']:
             self.turn(-self.rot_step_per_sec * dt)
 
         self.set_speed_relative(speed)

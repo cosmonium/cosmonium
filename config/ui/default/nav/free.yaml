@@ -1,0 +1,37 @@
+# Key bindings of the free navigation mode.
+
+bindings:
+  rotate-up: arrow_up
+  rotate-down: arrow_down
+  rotate-left: arrow_left
+  rotate-right: arrow_right
+
+  # Ctrl+arrow is intercepted by the OS on macOS, Alt is used instead
+  roll-left:
+    - key: control-arrow_left
+      platforms: [linux, windows]
+    - key: alt-arrow_left
+      platforms: [macos]
+  roll-right:
+    - key: control-arrow_right
+      platforms: [linux, windows]
+    - key: alt-arrow_right
+      platforms: [macos]
+
+  approach: home
+  recede: end
+  wheel-approach: wheel_up
+  wheel-recede: wheel_down
+
+  accelerate: a
+  decelerate: z
+  reverse: q
+  stop: s
+  align-camera: x
+
+  orbit-up: shift-arrow_up
+  orbit-down: shift-arrow_down
+  orbit-left: shift-arrow_left
+  orbit-right: shift-arrow_right
+  mouse-orbit: mouse3
+  mouse-orbit-surface: shift-mouse3

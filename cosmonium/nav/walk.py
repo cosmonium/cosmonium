@@ -20,7 +20,6 @@
 
 from __future__ import annotations
 
-import sys
 from math import pi
 from typing import TYPE_CHECKING, Optional
 
@@ -32,8 +31,6 @@ from ..astro import units
 from .interactive import InteractiveNavigationController
 
 if TYPE_CHECKING:
-    from direct.showbase import DirectObject
-
     from ..engine.anchors import AnchorBase
 
 
@@ -43,13 +40,14 @@ class WalkNav(InteractiveNavigationController):
     Moves an observer along the surface of a target body, following the terrain
     curvature so that the altitude above the surface is maintained.
 
-    * **Up / Down** — move forward / backward along the surface.
-    * **Left / Right** — yaw (turn) left / right.
-    * **Shift + Up / Down** — pitch the camera up / down.
-    * **Shift + Left / Right** — additional yaw (same as Left / Right).
-    * **Ctrl + Left / Right** (or **Alt** on macOS) — roll.
-    * **Home / End** (or mouse-wheel) — increase / decrease altitude.
-    * **a** (hold) — activate fast movement (10x speed).
+    Available actions are:
+    * ``move-forward``, ``move-backward``: move along the surface.
+    * ``turn-left``, ``turn-right``: yaw left / right.
+    * ``pitch-up``, ``pitch-down``: pitch the camera up / down.
+    * ``roll-left``, ``roll-right``: roll the camera.
+    * ``approach``, ``recede``: move closer to / further from the surface.
+    * ``wheel-approach``, ``wheel-recede``: same as above, triggered by the mouse wheel.
+    * ``fast``: move at 10x speed while engaged.
 
     Requires a target body to be set via :meth:`set_target`.
     """
@@ -65,6 +63,21 @@ class WalkNav(InteractiveNavigationController):
         InteractiveNavigationController.__init__(self)
         self.target: Optional[AnchorBase] = None
         self.speed_factor = 1.0
+        for action in (
+            'move-forward',
+            'move-backward',
+            'turn-left',
+            'turn-right',
+            'pitch-up',
+            'pitch-down',
+            'roll-left',
+            'roll-right',
+            'approach',
+            'recede',
+        ):
+            self.add_hold_action(action)
+        self.add_wheel_actions()
+        self.add_action('fast', self.fast, self.slow)
 
     @property
     def body(self):
@@ -103,80 +116,6 @@ class WalkNav(InteractiveNavigationController):
         """
         self.target = target
 
-    def register_events(self, event_ctrl: DirectObject) -> None:
-        """Register all keyboard and mouse events for surface-walk navigation."""
-        self.key_map = {
-            "left": 0,
-            "right": 0,
-            "up": 0,
-            "down": 0,
-            "home": 0,
-            "end": 0,
-            "shift-left": 0,
-            "shift-right": 0,
-            "shift-up": 0,
-            "shift-down": 0,
-            "control-left": 0,
-            "control-right": 0,
-        }
-        event_ctrl.accept("arrow_up", self.set_key, ['up', 1])
-        event_ctrl.accept("arrow_up-up", self.set_key, ['up', 0, 'shift-up'])
-        event_ctrl.accept("arrow_down", self.set_key, ['down', 1])
-        event_ctrl.accept("arrow_down-up", self.set_key, ['down', 0, 'shift-down'])
-        event_ctrl.accept("arrow_left", self.set_key, ['left', 1])
-        event_ctrl.accept("arrow_left-up", self.set_key, ['left', 0, 'shift-left', 'control-left'])
-        event_ctrl.accept("arrow_right", self.set_key, ['right', 1])
-        event_ctrl.accept("arrow_right-up", self.set_key, ['right', 0, 'shift-right', 'control-right'])
-        event_ctrl.accept("shift-arrow_up", self.set_key, ['shift-up', 1])
-        event_ctrl.accept("shift-arrow_down", self.set_key, ['shift-down', 1])
-        event_ctrl.accept("shift-arrow_left", self.set_key, ['shift-left', 1])
-        event_ctrl.accept("shift-arrow_right", self.set_key, ['shift-right', 1])
-        if sys.platform != "darwin":
-            event_ctrl.accept("control-arrow_left", self.set_key, ['control-left', 1])
-            event_ctrl.accept("control-arrow_right", self.set_key, ['control-right', 1])
-        else:
-            event_ctrl.accept("alt-arrow_left", self.set_key, ['control-left', 1])
-            event_ctrl.accept("alt-arrow_right", self.set_key, ['control-right', 1])
-        event_ctrl.accept("home", self.set_key, ['home', 1])
-        event_ctrl.accept("home-up", self.set_key, ['home', 0])
-        event_ctrl.accept("end", self.set_key, ['end', 1])
-        event_ctrl.accept("end-up", self.set_key, ['end', 0])
-
-        self.register_wheel_events(event_ctrl)
-
-        event_ctrl.accept("a", self.fast)
-        event_ctrl.accept("a-up", self.slow)
-
-    def remove_events(self, event_ctrl):
-        """Unregister all events registered by register_events."""
-        event_ctrl.ignore("arrow_up")
-        event_ctrl.ignore("arrow_up-up")
-        event_ctrl.ignore("arrow_down")
-        event_ctrl.ignore("arrow_down-up")
-        event_ctrl.ignore("arrow_left")
-        event_ctrl.ignore("arrow_left-up")
-        event_ctrl.ignore("arrow_right")
-        event_ctrl.ignore("arrow_right-up")
-        event_ctrl.ignore("shift-arrow_up")
-        event_ctrl.ignore("shift-arrow_down")
-        event_ctrl.ignore("shift-arrow_left")
-        event_ctrl.ignore("shift-arrow_right")
-        if sys.platform != "darwin":
-            event_ctrl.ignore("control-arrow_left")
-            event_ctrl.ignore("control-arrow_right")
-        else:
-            event_ctrl.ignore("alt-arrow_left")
-            event_ctrl.ignore("alt-arrow_right")
-        event_ctrl.ignore("home")
-        event_ctrl.ignore("home-up")
-        event_ctrl.ignore("end")
-        event_ctrl.ignore("end-up")
-
-        self.remove_wheel_events(event_ctrl)
-
-        event_ctrl.ignore("a")
-        event_ctrl.ignore("a-up")
-
     def fast(self) -> None:
         """Engage fast movement (10x base speed)."""
         self.speed_factor = 10.0
@@ -189,46 +128,40 @@ class WalkNav(InteractiveNavigationController):
         """Advance surface-walk state by one tick.
 
         Handles forward/backward stepping, yaw/pitch/roll rotation, and altitude
-        adjustment via Home/End or the mouse wheel.
+        adjustment via the approach/recede actions or the mouse wheel.
 
         Args:
             time: Current simulation time (seconds, unused here).
             dt: Elapsed time since the previous tick (seconds).
         """
-        if self.key_map['up']:
+        if self.key_map['move-forward']:
             self.step(self.speed * self.speed_factor * dt)
 
-        if self.key_map['down']:
+        if self.key_map['move-backward']:
             self.step(-self.speed * self.speed_factor * dt)
 
-        if self.key_map['left']:
+        if self.key_map['turn-left']:
             self.turn(LVector3d.up(), self.rot_step_per_sec * dt)
 
-        if self.key_map['right']:
+        if self.key_map['turn-right']:
             self.turn(LVector3d.up(), -self.rot_step_per_sec * dt)
 
-        if self.key_map['shift-up']:
+        if self.key_map['pitch-up']:
             self.turn(LVector3d.right(), self.rot_step_per_sec * dt)
 
-        if self.key_map['shift-down']:
+        if self.key_map['pitch-down']:
             self.turn(LVector3d.right(), -self.rot_step_per_sec * dt)
 
-        if self.key_map['shift-left']:
-            self.turn(LVector3d.up(), self.rot_step_per_sec * dt)
-
-        if self.key_map['shift-right']:
-            self.turn(LVector3d.up(), -self.rot_step_per_sec * dt)
-
-        if self.key_map['control-left']:
+        if self.key_map['roll-left']:
             self.turn(LVector3d.forward(), self.rot_step_per_sec * dt)
 
-        if self.key_map['control-right']:
+        if self.key_map['roll-right']:
             self.turn(LVector3d.forward(), -self.rot_step_per_sec * dt)
 
-        if self.key_map['home']:
+        if self.key_map['approach']:
             self.change_altitude(self.distance_speed * dt)
 
-        if self.key_map['end']:
+        if self.key_map['recede']:
             self.change_altitude(-self.distance_speed * dt)
 
         if self.wheel_event_time + self.wheel_event_duration > globalClock.get_real_time():

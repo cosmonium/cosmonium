@@ -5,6 +5,11 @@ skin_variants:
 default_skin_variant: dark
 shortcuts: shortcuts.yaml
 menus: menus.yaml
+nav:
+  free: nav/free.yaml
+  walk: nav/walk.yaml
+  control: nav/control.yaml
+  kinetic: nav/kinetic.yaml
 camera:
   fixed: camera/fixed.yaml
   surface-follow: camera/surface-follow.yaml

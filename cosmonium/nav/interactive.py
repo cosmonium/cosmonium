@@ -21,12 +21,14 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Dict, Optional
+from functools import partial
+from typing import TYPE_CHECKING, Optional
 
 from direct.showbase.ShowBaseGlobal import globalClock
 from panda3d.core import LPoint3d, LQuaterniond, LVector3d
 
 from .. import settings
+from ..ui.keybindings import KeyBindingsMixin
 from .base import NavigationController
 
 if TYPE_CHECKING:
@@ -37,63 +39,51 @@ if TYPE_CHECKING:
 logger = logging.getLogger("nav")
 
 
-class InteractiveNavigationController(NavigationController):
+class InteractiveNavigationController(KeyBindingsMixin, NavigationController):
     """Base class for navigation controllers that respond to keyboard and mouse.
 
     Provides shared machinery for:
 
-    * A key-state map (``key_map``) updated via :meth:`set_key`.
+    * Key bindings registering.
     * Mouse-wheel debouncing (``wheel_event_time`` / ``wheel_event_duration``).
     * Orbit computations used by :meth:`create_orbit_params` / :meth:`do_orbit`.
     * Reference-frame stash/pop helpers for anchor switches.
     """
+
+    bindings_description = 'navigation mode'
 
     #: How long (in seconds) a single wheel tick is considered "active".
     wheel_event_duration = 0.1
 
     def __init__(self) -> None:
         NavigationController.__init__(self)
-        self.key_map: Dict[str, int] = {}
+        self.init_bindings()
         self.orbit_center = LPoint3d()
         self.orbit_start: Optional[LVector3d] = None
         self.orbit_orientation: Optional[LQuaterniond] = None
         self.wheel_event_time = 0.0
         self.wheel_direction = 0.0
 
-    def set_key(self, key: str, state: int, *extra_keys: str) -> None:
-        """Update one or more entries in the key-state map.
+    def add_wheel_actions(self) -> None:
+        """Declare the actions moving the observer using the mouse wheel."""
+        self.add_action('wheel-approach', partial(self.wheel_event, 1))
+        self.add_action('wheel-recede', partial(self.wheel_event, -1))
 
-        This method is used as a key event callback. The *primary* key is
-        always set to *state*, and any additional *extra_keys* are also set to
-        *state* (useful for clearing composite modifiers on key-up events).
-
-        Args:
-            key: Primary key name (must exist in key_map).
-            state: Integer state value — 1 for pressed, 0 for released.
-            *extra_keys: Optional additional key names to set to *state*.
-        """
-        self.key_map[key] = state
-        for extra in extra_keys:
-            self.key_map[extra] = state
-
-    def register_wheel_events(self, event_ctrl: DirectObject) -> None:
-        """Register mouse-wheel up/down events.
+    def register_events(self, event_ctrl: DirectObject) -> None:
+        """Register the events of the keys bound to the actions of this navigation mode.
 
         Args:
             event_ctrl: Event controller (ShowBase instance).
         """
-        event_ctrl.accept("wheel_up", self.wheel_event, [1])
-        event_ctrl.accept("wheel_down", self.wheel_event, [-1])
+        self.register_bindings(event_ctrl)
 
-    def remove_wheel_events(self, event_ctrl: DirectObject) -> None:
-        """Unregister mouse-wheel events previously registered by
-        register_wheel_events.
+    def remove_events(self, event_ctrl: DirectObject) -> None:
+        """Unregister the events registered by :meth:`register_events`.
 
         Args:
             event_ctrl: Event controller (ShowBase instance).
         """
-        event_ctrl.ignore("wheel_up")
-        event_ctrl.ignore("wheel_down")
+        self.remove_bindings(event_ctrl)
 
     def wheel_event(self, direction: float) -> None:
         """Handle a mouse-wheel tick.

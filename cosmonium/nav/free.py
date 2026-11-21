@@ -20,7 +20,7 @@
 
 from __future__ import annotations
 
-import sys
+from functools import partial
 from math import exp, pi
 from typing import TYPE_CHECKING
 
@@ -31,29 +31,27 @@ from .. import settings
 from .interactive import InteractiveNavigationController
 
 if TYPE_CHECKING:
-    from direct.showbase import DirectObject
-
     from ..engine.anchors import AnchorBase
 
 
 class FreeNav(InteractiveNavigationController):
     """Free-flight navigation controller.
 
-    Provides 6-DOF movement through space:
+    Provides 6-DOF movement through space.
 
-    * **Arrow keys** — pitch and yaw (direction follows the ``celestia_nav``
-      setting for compatibility with Celestia-style controls).
-    * **Ctrl + left/right** (or **Alt** on macOS) — roll.
-    * **Home / End** (or mouse-wheel) — move forward/backward along the
-      current heading.
-    * **a / z** — exponentially accelerate or decelerate forward motion.
-    * **q** — reverse the current travel direction.
-    * **s** — stop forward motion.
-    * **x** — align the camera to the natural body-up axis.
-    * **Shift + arrow keys** — keyboard-driven orbit around the selected body.
-    * **Right mouse button** (hold + drag) — mouse orbit around the selected body.
-    * **Shift + right mouse button** — mouse orbit anchored to the surface point
-      directly below the observer.
+    Available actions are:
+    * ``rotate-up``, ``rotate-down``, ``rotate-left``, ``rotate-right``: rotate the camera
+      (the direction follows the ``celestia_nav`` setting).
+    * ``roll-left``, ``roll-right``: roll the camera.
+    * ``approach``, ``recede``: move closer to / further from the target.
+    * ``wheel-approach``, ``wheel-recede``: same as above, triggered by the mouse wheel.
+    * ``accelerate``, ``decelerate``: increase / decrease the forward speed exponentially.
+    * ``reverse``: reverse the direction of the forward motion.
+    * ``stop``: stop the forward motion.
+    * ``align-camera``: align the camera to the natural up axis of the reference body.
+    * ``orbit-up``, ``orbit-down``, ``orbit-left``, ``orbit-right``: orbit around the target.
+    * ``mouse-orbit``: orbit around the centre of the target with the mouse.
+    * ``mouse-orbit-surface``: orbit around the surface point below the observer with the mouse.
     """
 
     #: Rate of altitude change per unit time when Home/End/wheel is pressed.
@@ -74,6 +72,29 @@ class FreeNav(InteractiveNavigationController):
         self.orbit_coef = 0.0
         self.orbit_x = 0.0
         self.orbit_z = 0.0
+        for action in (
+            'rotate-up',
+            'rotate-down',
+            'rotate-left',
+            'rotate-right',
+            'roll-left',
+            'roll-right',
+            'approach',
+            'recede',
+            'accelerate',
+            'decelerate',
+            'orbit-up',
+            'orbit-down',
+            'orbit-left',
+            'orbit-right',
+        ):
+            self.add_hold_action(action)
+        self.add_wheel_actions()
+        self.add_action('reverse', self.switch_direction)
+        self.add_action('stop', self.stop)
+        self.add_action('align-camera', self.align_camera)
+        self.add_action('mouse-orbit', partial(self.on_orbit_click, False), self.on_orbit_release)
+        self.add_action('mouse-orbit-surface', partial(self.on_orbit_click, True), self.on_orbit_release)
 
     def get_name(self) -> str:
         """Return the human-readable name for this navigation mode.
@@ -90,99 +111,6 @@ class FreeNav(InteractiveNavigationController):
             Short ASCII identifier string.
         """
         return 'free'
-
-    def register_events(self, event_ctrl: DirectObject) -> None:
-        """Register all keyboard and mouse events for free-flight navigation."""
-        self.key_map = {
-            "left": 0,
-            "right": 0,
-            "up": 0,
-            "down": 0,
-            "home": 0,
-            "end": 0,
-            "control-left": 0,
-            "control-right": 0,
-            "shift-left": 0,
-            "shift-right": 0,
-            "shift-up": 0,
-            "shift-down": 0,
-            "a": 0,
-            "z": 0,
-        }
-        event_ctrl.accept("arrow_up", self.set_key, ['up', 1])
-        event_ctrl.accept("arrow_up-up", self.set_key, ['up', 0, 'shift-up'])
-        event_ctrl.accept("arrow_down", self.set_key, ['down', 1])
-        event_ctrl.accept("arrow_down-up", self.set_key, ['down', 0, 'shift-down'])
-        event_ctrl.accept("shift-arrow_up", self.set_key, ['shift-up', 1])
-        event_ctrl.accept("shift-arrow_down", self.set_key, ['shift-down', 1])
-        event_ctrl.accept("arrow_left", self.set_key, ['left', 1])
-        event_ctrl.accept("arrow_left-up", self.set_key, ['left', 0, 'shift-left', 'control-left'])
-        event_ctrl.accept("arrow_right", self.set_key, ['right', 1])
-        event_ctrl.accept("arrow_right-up", self.set_key, ['right', 0, 'shift-right', 'control-right'])
-        event_ctrl.accept("shift-arrow_left", self.set_key, ['shift-left', 1])
-        event_ctrl.accept("shift-arrow_right", self.set_key, ['shift-right', 1])
-        if sys.platform != "darwin":
-            event_ctrl.accept("control-arrow_left", self.set_key, ['control-left', 1])
-            event_ctrl.accept("control-arrow_right", self.set_key, ['control-right', 1])
-        else:
-            # macOS: Ctrl+arrow is intercepted by the OS; use Alt instead.
-            event_ctrl.accept("alt-arrow_left", self.set_key, ['control-left', 1])
-            event_ctrl.accept("alt-arrow_right", self.set_key, ['control-right', 1])
-        event_ctrl.accept("home", self.set_key, ['home', 1])
-        event_ctrl.accept("home-up", self.set_key, ['home', 0])
-        event_ctrl.accept("end", self.set_key, ['end', 1])
-        event_ctrl.accept("end-up", self.set_key, ['end', 0])
-        event_ctrl.accept("a", self.set_key, ['a', 1])
-        event_ctrl.accept("a-up", self.set_key, ['a', 0])
-        event_ctrl.accept("z", self.set_key, ['z', 1])
-        event_ctrl.accept("z-up", self.set_key, ['z', 0])
-        event_ctrl.accept("q", self.switch_direction)
-        event_ctrl.accept("s", self.stop)
-        event_ctrl.accept("x", self.align_camera)
-
-        event_ctrl.accept("mouse3", self.on_orbit_click, [False])
-        event_ctrl.accept("shift-mouse3", self.on_orbit_click, [True])
-        event_ctrl.accept("mouse3-up", self.on_orbit_release)
-
-        self.register_wheel_events(event_ctrl)
-
-    def remove_events(self, event_ctrl):
-        """Unregister all events registered by register_events."""
-        event_ctrl.ignore("arrow_up")
-        event_ctrl.ignore("arrow_up-up")
-        event_ctrl.ignore("arrow_down")
-        event_ctrl.ignore("arrow_down-up")
-        event_ctrl.ignore("shift-arrow_up")
-        event_ctrl.ignore("shift-arrow_down")
-        event_ctrl.ignore("arrow_left")
-        event_ctrl.ignore("arrow_left-up")
-        event_ctrl.ignore("arrow_right")
-        event_ctrl.ignore("arrow_right-up")
-        event_ctrl.ignore("shift-arrow_left")
-        event_ctrl.ignore("shift-arrow_right")
-        if sys.platform != "darwin":
-            event_ctrl.ignore("control-arrow_left")
-            event_ctrl.ignore("control-arrow_right")
-        else:
-            event_ctrl.ignore("alt-arrow_left")
-            event_ctrl.ignore("alt-arrow_right")
-        event_ctrl.ignore("home")
-        event_ctrl.ignore("home-up")
-        event_ctrl.ignore("end")
-        event_ctrl.ignore("end-up")
-        event_ctrl.ignore("a")
-        event_ctrl.ignore("a-up")
-        event_ctrl.ignore("z")
-        event_ctrl.ignore("z-up")
-        event_ctrl.ignore("q")
-        event_ctrl.ignore("s")
-        event_ctrl.ignore("x")
-
-        event_ctrl.ignore("mouse3")
-        event_ctrl.ignore("shift-mouse3")
-        event_ctrl.ignore("mouse3-up")
-
-        self.remove_wheel_events(event_ctrl)
 
     def select_target(self) -> AnchorBase | None:
         """Return the best available navigation target.
@@ -276,41 +204,41 @@ class FreeNav(InteractiveNavigationController):
             self.do_orbit(z_angle, x_angle)
 
         if settings.celestia_nav:
-            if self.key_map['up']:
+            if self.key_map['rotate-up']:
                 rot_x = -1
-            if self.key_map['down']:
+            if self.key_map['rotate-down']:
                 rot_x = 1
-            if self.key_map['left']:
+            if self.key_map['rotate-left']:
                 rot_y = -1
-            if self.key_map['right']:
+            if self.key_map['rotate-right']:
                 rot_y = 1
         else:
-            if self.key_map['up']:
+            if self.key_map['rotate-up']:
                 rot_x = 1
-            if self.key_map['down']:
+            if self.key_map['rotate-down']:
                 rot_x = -1
-            if self.key_map['left']:
+            if self.key_map['rotate-left']:
                 rot_y = 1
-            if self.key_map['right']:
+            if self.key_map['rotate-right']:
                 rot_y = -1
-        if self.key_map['control-left']:
+        if self.key_map['roll-left']:
             rot_z = 1
-        if self.key_map['control-right']:
+        if self.key_map['roll-right']:
             rot_z = -1
 
-        if self.key_map['home']:
+        if self.key_map['approach']:
             distance = 1
-        if self.key_map['end']:
+        if self.key_map['recede']:
             distance = -1
 
         if self.wheel_event_time + self.wheel_event_duration > globalClock.get_real_time():
             distance = self.wheel_direction
 
         if not self.keyboard_track and (
-            self.key_map['shift-left']
-            or self.key_map['shift-right']
-            or self.key_map['shift-up']
-            or self.key_map['shift-down']
+            self.key_map['orbit-left']
+            or self.key_map['orbit-right']
+            or self.key_map['orbit-up']
+            or self.key_map['orbit-down']
         ):
             target = self.select_target()
             if target is not None:
@@ -327,39 +255,39 @@ class FreeNav(InteractiveNavigationController):
 
         if self.keyboard_track:
             if not (
-                self.key_map['shift-left']
-                or self.key_map['shift-right']
-                or self.key_map['shift-up']
-                or self.key_map['shift-down']
+                self.key_map['orbit-left']
+                or self.key_map['orbit-right']
+                or self.key_map['orbit-up']
+                or self.key_map['orbit-down']
             ):
                 self.keyboard_track = False
 
-            if self.key_map['shift-left']:
+            if self.key_map['orbit-left']:
                 self.orbit_z += self.orbit_coef * dt
                 self.do_orbit(self.orbit_z, self.orbit_x)
 
-            if self.key_map['shift-right']:
+            if self.key_map['orbit-right']:
                 self.orbit_z -= self.orbit_coef * dt
                 self.do_orbit(self.orbit_z, self.orbit_x)
 
-            if self.key_map['shift-up']:
+            if self.key_map['orbit-up']:
                 self.orbit_x += self.orbit_coef * dt
                 self.do_orbit(self.orbit_z, self.orbit_x)
 
-            if self.key_map['shift-down']:
+            if self.key_map['orbit-down']:
                 self.orbit_x -= self.orbit_coef * dt
                 self.do_orbit(self.orbit_z, self.orbit_x)
 
-        if self.key_map['a'] or self.key_map['z'] or rot_x != 0 or rot_y != 0 or rot_z != 0:
+        if self.key_map['accelerate'] or self.key_map['decelerate'] or rot_x != 0 or rot_y != 0 or rot_z != 0:
             self.camera_controller.prepare_movement()
 
-        if self.key_map['a']:
+        if self.key_map['accelerate']:
             if self.speed == 0:
                 self.speed = 0.1
             else:
                 self.speed *= exp(dt * 3)
 
-        if self.key_map['z']:
+        if self.key_map['decelerate']:
             if self.speed < 1e-5:
                 self.speed = 0
             else:

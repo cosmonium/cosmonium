@@ -551,6 +551,10 @@ class UIConfigModel(ConfigBase):
         None, description="Id (from skin_variants) of the variant applied by default"
     )
     shortcuts: Optional[str] = Field(None, description="Path to shortcuts YAML file")
+    nav: Optional[Dict[str, str]] = Field(
+        None,
+        description="Mapping of navigation mode id to path of the YAML file with the key bindings of the mode",
+    )
     camera: Optional[Dict[str, str]] = Field(
         None,
         description="Path to the YAML file with the key bindings of the given controller",

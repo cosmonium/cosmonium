@@ -1,0 +1,14 @@
+# Key bindings of the body control navigation mode.
+
+bindings:
+  move-forward: arrow_up
+  move-backward: arrow_down
+  turn-left: arrow_left
+  turn-right: arrow_right
+
+  approach: home
+  recede: end
+  wheel-approach: wheel_up
+  wheel-recede: wheel_down
+
+  fast: a

@@ -658,6 +658,7 @@ class RoamingRalphDemo(CosmoniumBase):
         else:
             self.nav = ControlNav()
         self.nav.set_controller(self.mover)
+        self.load_bindings(self.nav, 'nav')
         self.nav.register_events(self)
         self.nav.speed = 2
         self.nav.rot_step_per_sec = 2

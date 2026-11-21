@@ -22,13 +22,13 @@
 The nav package provides the hierarchy of navigation controllers used to
 translate user input into camera and scene-body movement:
 
-* :class:`~cosmonium.nav.base.NavigationController` — abstract base class.
-* :class:`~cosmonium.nav.interactive.InteractiveNavigationController` — shared
+* :class:`~cosmonium.nav.base.NavigationController`: abstract base class.
+* :class:`~cosmonium.nav.interactive.InteractiveNavigationController`: shared
   keyboard/mouse input machinery.
-* :class:`~cosmonium.nav.free.FreeNav` — 6-DOF free-flight controller.
-* :class:`~cosmonium.nav.walk.WalkNav` — surface-walk controller.
-* :class:`~cosmonium.nav.control.ControlNav` — direct body-control controller.
-* :class:`~cosmonium.nav.kinetic.KineticNav` — physics-driven controller.
+* :class:`~cosmonium.nav.free.FreeNav`: 6-DOF free-flight controller.
+* :class:`~cosmonium.nav.walk.WalkNav`: surface-walk controller.
+* :class:`~cosmonium.nav.control.ControlNav`: direct body-control controller.
+* :class:`~cosmonium.nav.kinetic.KineticNav`: physics-driven controller.
 """
 
 from .base import NavigationController

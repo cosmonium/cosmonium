@@ -130,6 +130,7 @@ class UIConfigLoader:
 
         The main config file should contain paths to component-specific files:
         - shortcuts: path to shortcuts.yaml
+        - nav: mapping of navigation mode id to path of the key bindings yaml file of the mode
         - camera: mapping of camera controller id to path of the key bindings yaml file of the controller
         - menus: path to menu.yaml
         - menubar: name of the named menu (from 'menus') to use as the menubar
@@ -186,7 +187,8 @@ class UIConfigLoader:
         else:
             self.gui.shortcuts_config = []
 
-        # Load the key bindings of the camera controllers
+        # Load the key bindings of the navigation modes and of the camera controllers
+        self.gui.nav_bindings_config = self._load_bindings(data.nav, basedir)
         self.gui.camera_bindings_config = self._load_bindings(data.camera, basedir)
 
         # Load named menus.

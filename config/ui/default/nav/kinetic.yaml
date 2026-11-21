@@ -1,0 +1,8 @@
+# Key bindings of the kinetic (physics-driven) navigation mode.
+
+bindings:
+  move-forward: arrow_up
+  move-backward: arrow_down
+  turn-left: arrow_left
+  turn-right: arrow_right
+  jump: space

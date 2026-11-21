@@ -1,5 +1,10 @@
 skin: skin.yaml
 shortcuts: ../celestia/shortcuts.yaml
+nav:
+  free: ../default/nav/free.yaml
+  walk: ../default/nav/walk.yaml
+  control: ../default/nav/control.yaml
+  kinetic: ../default/nav/kinetic.yaml
 camera:
   fixed: ../default/camera/fixed.yaml
   surface-follow: ../default/camera/surface-follow.yaml

@@ -1,0 +1,28 @@
+# Key bindings of the walk (fly) navigation mode.
+
+bindings:
+  move-forward: arrow_up
+  move-backward: arrow_down
+  turn-left: [arrow_left, shift-arrow_left]
+  turn-right: [arrow_right, shift-arrow_right]
+  pitch-up: shift-arrow_up
+  pitch-down: shift-arrow_down
+
+  # Ctrl+arrow is intercepted by the OS on macOS, Alt is used instead
+  roll-left:
+    - key: control-arrow_left
+      platforms: [linux, windows]
+    - key: alt-arrow_left
+      platforms: [macos]
+  roll-right:
+    - key: control-arrow_right
+      platforms: [linux, windows]
+    - key: alt-arrow_right
+      platforms: [macos]
+
+  approach: home
+  recede: end
+  wheel-approach: wheel_up
+  wheel-recede: wheel_down
+
+  fast: a
