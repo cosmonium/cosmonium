@@ -25,12 +25,10 @@ from direct.gui.DirectScrollBar import DirectScrollBar
 from direct.gui.DirectSlider import DirectSlider
 from direct.gui.OnscreenText import OnscreenText, Plain
 from direct.showbase.DirectObject import DirectObject
-from panda3d.core import PGSliderBar, Point3, TextNode, TransparencyAttrib
+from panda3d.core import PGSliderBar, Point3, TextNode
 
-from ...geometry.geometry import FrameGeom
-from ..dock.decorated_sizer import COS_45
 from ..skin import UIElement
-from ..textures.circle_generator import CircleTextureGenerator
+from .decorated_frame import FrameDecoration
 from .draggable import DraggableWidgetMixin
 
 
@@ -51,23 +49,13 @@ class WindowFrame(DraggableWidgetMixin):
             self.skin = None
 
         self.anchor = parent.anchor
-        # Border/rounded-corner geometry, resolved from the skin here and recreated by
+        # Border/rounded-corner geometry, resolved from the skin here and redrawn by
         # update() whenever the window's size changes.
-        border_element = UIElement('borders', class_='border')
-        border_style = self.skin.get(border_element)
-        self.border_width = border_style.get_length('border_width', border_element, self.skin, default=1.0)
-        self.border_color = border_style.border_color
-        self.background_color = border_style.background_color
-        self.corner_radius = border_style.get_length('border_radius', border_element, self.skin)
-        self.corner_texture = None
-        self.border = (self.border_width, self.border_width)
-        # The title bar, close button and content are inset from the frame innern edges.
+        self.decoration = FrameDecoration(UIElement('borders', class_='border'), self.skin, default_border_width=1.0)
+        # The title bar, close button and content are inset from the frame inner edges.
         # A plain rectangular border only needs to clear its own width, but a rounded one
         # needs more to avoid being overridden by the window title or close button.
-        if self.corner_radius:
-            self.content_inset = self.corner_radius - (self.corner_radius - self.border_width) * COS_45
-        else:
-            self.content_inset = self.border_width
+        self.content_inset = self.decoration.content_inset
         self.event_handler = DirectObject()
         self.button_thrower = self.base.buttonThrowers[0].node()
         self.event_handler.accept("wheel_up-up", self.mouse_wheel_event, extraArgs=[-1])
@@ -75,11 +63,9 @@ class WindowFrame(DraggableWidgetMixin):
         self.scrollers = []
 
         self.frame = DirectFrame(parent=parent.anchor, state=DGG.NORMAL)
-        if self.border_width > 0 and self.border_color is not None:
-            # For frame with rounded corners, the decorator frame is used to draw the border and background.
-            # For frames without rounded corners, the frame itself is used to draw the border and background.
-            fill = (0, 0, 0, 0) if self.corner_radius else (self.background_color or (0, 0, 0, 0))
-            self.decorator_frame = DirectFrame(parent=self.frame, frameColor=fill)
+        if self.decoration.has_geom:
+            # The decorator frame draws the border and the background of the window, behind its content
+            self.decorator_frame = DirectFrame(parent=self.frame, state=DGG.NORMAL)
         else:
             self.decorator_frame = None
         title_frame_element = UIElement('frame', class_='title-frame')
@@ -155,24 +141,7 @@ class WindowFrame(DraggableWidgetMixin):
         if self.decorator_frame is not None:
             extended_width = width + self.content_inset * 2
             extended_height = height + title_height + self.content_inset * 2
-            size = (extended_width, extended_height)
-            if self.corner_radius:
-                if self.corner_texture is None:
-                    generator = CircleTextureGenerator(
-                        radius=self.corner_radius,
-                        border_width=self.border_width,
-                        border_color=self.border_color,
-                        inner_color=self.background_color,
-                    )
-                    self.corner_texture = generator.generate_circle()
-                geom = FrameGeom(size, (self.corner_radius, self.corner_radius), texture=True, fill=True)
-                geom.set_texture(self.corner_texture)
-                geom.set_transparency(TransparencyAttrib.M_alpha)
-            else:
-                geom = FrameGeom(size, self.border, outer=False, texture=False)
-                geom.set_color(*self.border_color)
-            self.decorator_frame['geom'] = geom
-            self.decorator_frame['frameSize'] = [0, extended_width, 0, -extended_height]
+            self.decoration.apply(self.decorator_frame, (extended_width, extended_height))
 
     def set_limits(self, limits):
         pos = self.frame.get_pos()

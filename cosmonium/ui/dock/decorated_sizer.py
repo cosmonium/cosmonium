@@ -19,20 +19,14 @@
 
 from __future__ import annotations
 
-from math import cos, radians
-from typing import Tuple
+from typing import Optional, Tuple
 
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectFrame import DirectFrame
 from directguilayout.gui import Sizer
-from panda3d.core import TransparencyAttrib
 
-from ...geometry.geometry import FrameGeom
 from ..skin import UIElement, UISkin, resolve_edge_lengths, resolve_gap
-from ..textures.circle_generator import CircleTextureGenerator
-
-# Cosine of 45 degrees, the direction in which a rounded corner eats the most into the content area
-COS_45 = cos(radians(45))
+from ..widgets.decorated_frame import FrameDecoration
 
 
 class DecoratedSizer(Sizer):
@@ -57,20 +51,15 @@ class DecoratedSizer(Sizer):
         # The children of the container are added to this sizer, not to the decorated sizer itself
         self.content = Sizer(direction)
         self.frame = None
-        self.background_color = None
-        self.border_color = None
-        self.border_width = 0
-        self.corner_radius = 0
-        self.corner_texture = None
+        self.decoration: Optional[FrameDecoration] = None
         self.frame_size = None
 
     def get_content_inset(self, skin: UISkin) -> Tuple[float, float, float, float]:
         """
         Compute the space between the edges of the frame and the content area.
 
-        The content is inset by the border of the frame and then by its padding.
-        Note: When the frame has rounded corners, the border is thicker in the diagonal
-        direction than the configured border width so the content does not overlap the corners.
+        The content is inset by the border of the frame, with the clearance of its rounded corners, and then by
+        its padding.
 
         Args:
             skin: The skin of the ui
@@ -79,10 +68,7 @@ class DecoratedSizer(Sizer):
             The four edge lengths in pixels, in DirectGUI order (left, right, bottom, top)
         """
         style = skin.get(self.element)
-        if self.corner_radius:
-            border = self.corner_radius - (self.corner_radius - self.border_width) * COS_45
-        else:
-            border = self.border_width
+        border = self.decoration.content_inset
         padding = self.padding if self.padding is not None else style.padding
         return tuple(border + length for length in resolve_edge_lengths(padding, self.element, skin))
 
@@ -113,10 +99,7 @@ class DecoratedSizer(Sizer):
             skin: The skin of the ui
         """
         style = skin.get(self.element)
-        self.background_color = style.background_color
-        self.border_color = style.border_color
-        self.border_width = style.get_length('border_width', self.element, skin)
-        self.corner_radius = style.get_length('border_radius', self.element, skin)
+        self.decoration = FrameDecoration(self.element, skin)
         gap = self.gap if self.gap is not None else style.gap
         self.content.gaps = resolve_gap(gap, self.element, skin)
         # A container with no declared size is sized by its content.
@@ -149,11 +132,8 @@ class DecoratedSizer(Sizer):
         """
         self.setup_content(skin)
         frame_style = skin.get_style(self.element)
-        if self.corner_radius:
-            # With rounded corners, the whole frame is rendered via geometry and texture.
-            # But we still need a frame to catch the mouse events, so we need to set the
-            # frame color to transparent to avoid overlapping the rounded corners with a solid color.
-            frame_style['frameColor'] = (0, 0, 0, 0)
+        # The frame must exist, even when it draws nothing, to catch the mouse events
+        frame_style['frameColor'] = self.decoration.frame_color() or (0, 0, 0, 0)
         self.frame = DirectFrame(
             **frame_style,
             parent=parent.instance,
@@ -170,30 +150,7 @@ class DecoratedSizer(Sizer):
         # The frame covers the whole sizer, border box included, the content being inset by the cell
         # holding it, so the size can be used as-is here.
         self.frame['frameSize'] = (0, size[0], -size[1], 0)
-        # Create geometry for the frame
-        if self.corner_radius:
-            # Generate rounded corner texture if corner_radius is specified
-            if self.corner_texture is None:
-                # Generate circle texture for the border
-                generator = CircleTextureGenerator(
-                    radius=self.corner_radius,
-                    border_width=self.border_width,
-                    border_color=self.border_color,
-                    inner_color=self.background_color,
-                )
-                self.corner_texture = generator.generate_circle()
-            # Create geometry with UV mapping and texture support
-            geom = FrameGeom(size, (self.corner_radius, self.corner_radius), texture=True, fill=True)
-            geom.set_texture(self.corner_texture)
-            geom.set_transparency(TransparencyAttrib.M_alpha)
-        elif self.border_width and self.border_color is not None:
-            # Geometry with rectangular border
-            geom = FrameGeom(size, (self.border_width, self.border_width), texture=False)
-            geom.set_color(*self.border_color)
-        else:
-            # No visible border, the frame color of the frame itself is all there is to draw
-            geom = None
-        self.frame['geom'] = geom
+        self.frame['geom'] = self.decoration.build_geom(size)
         self.frame_size = size
 
     def set_pos(self, pos):

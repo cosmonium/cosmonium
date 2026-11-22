@@ -224,9 +224,7 @@ class TipsOverlay:
         width = content_width + left + right
         height = -y + bottom
         self.panel_size = (width, height)
-        self.frame['frameSize'] = (0, width, -height, 0)
-        self.frame['frameColor'] = self.decoration.frame_color()
-        self.frame['geom'] = self.decoration.build_geom(self.panel_size)
+        self.decoration.apply(self.frame, self.panel_size)
         self.close_frame.setPos(width - right / 2, 0, -top / 2)
 
     def _position(self) -> None:

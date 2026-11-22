@@ -21,33 +21,72 @@
 
 from __future__ import annotations
 
-from math import cos, radians
-from typing import Optional, Tuple
+from typing import Iterable, Optional, Tuple
 
-from panda3d.core import TransparencyAttrib
+from direct.gui.DirectGuiBase import DirectGuiWidget
+from panda3d.core import NodePath
 
-from ...geometry.geometry import FrameGeom
 from ..skin import UIElement, UISkin
-from ..textures.circle_generator import CircleTextureGenerator
+from .rounded_geom import UnitScale, content_inset, frame_geom
 
-# Cosine of 45 degrees, the direction in which a rounded corner eats the most into the content area.
-COS_45 = cos(radians(45))
+TRANSPARENT = (0, 0, 0, 0)
+
+# A DirectFrame has a single visual state
+FRAME_STATES = (None,)
+
+
+def scale_in(widget: NodePath, reference: NodePath) -> Tuple[float, float]:
+    """
+    Compute the size of one unit of a widget, in the unit of an ancestor.
+
+    The frame of a component of a scaled widget (the thumb of a slider, options list), is in the units of
+    the widget that is scaled by its parent: the sizes of the skin must be converted accordingly.
+
+    Args:
+        widget: The component widget
+        reference: The node defining the scale, usually the parent of the top-level widget
+
+    Returns:
+        The horizontal and vertical size of one unit of the widget
+    """
+    scale = widget.get_scale(reference)
+    return (scale[0], scale[2])
 
 
 class FrameDecoration:
     """Background color, border and rounded-corner geometry for a DirectFrame."""
 
-    def __init__(self, element: UIElement, skin: UISkin):
-        style = skin.get(element)
-        self.background_color = style.background_color
+    def __init__(
+        self,
+        element: UIElement,
+        skin: UISkin,
+        state: Optional[Iterable[str]] = None,
+        background_property: str = 'background_color',
+        default_border_width: float = 0.0,
+    ):
+        """
+        Args:
+            element: The skin element of the frame
+            skin: The skin of the ui
+            state: The skin state(s) to resolve the look of the frame for, or None
+            background_property: The property of the skin giving the color of the background
+            default_border_width: The width of the border, in pixels, when the skin gives a border color
+                but no width
+        """
+        style = skin.get(element, state)
+        self.background_color = getattr(style, background_property)
         self.border_color = style.border_color
-        self.border_width = style.get_length('border_width', element, skin)
+        self.border_width = style.get_length('border_width', element, skin, default=default_border_width)
         self.corner_radius = style.get_length('border_radius', element, skin)
-        self._corner_texture = None
 
     @property
     def has_border(self) -> bool:
         return bool(self.border_width and self.border_color is not None)
+
+    @property
+    def has_geom(self) -> bool:
+        """True if the frame is drawn, at least in part, by a geometry."""
+        return bool(self.corner_radius) or self.has_border
 
     @property
     def content_inset(self) -> float:
@@ -56,9 +95,7 @@ class FrameDecoration:
         A rounded corner needs more clearance than the plain border width so that content placed
         against the edge of the frame does not overlap it.
         """
-        if self.corner_radius:
-            return self.corner_radius - (self.corner_radius - self.border_width) * COS_45
-        return self.border_width
+        return content_inset(self.corner_radius, self.border_width)
 
     def frame_color(self) -> Optional[Tuple[float, float, float, float]]:
         """The color to assign to the DirectFrame's own `frameColor`.
@@ -67,15 +104,20 @@ class FrameDecoration:
         would otherwise show past the rounded corner), plain background color otherwise.
         """
         if self.corner_radius:
-            return (0, 0, 0, 0)
+            return TRANSPARENT
         return self.background_color
 
-    def build_geom(self, size: Tuple[float, float]):
+    def build_geom(
+        self, size: Tuple[float, float], origin: Tuple[float, float] = (0.0, 0.0), unit_scale: UnitScale = 1.0
+    ) -> Optional[NodePath]:
         """
-        Build the geometry to assign to a DirectFrame `geom` option.
+        Build the geometry to assign to a DirectFrame `geom` option, see `frame_geom`.
 
         Args:
-            size: The (width, height) of the frame, in pixels.
+            size: The (width, height) of the frame, in the units of the frame.
+            origin: The (left, top) corner of the frame, in the units of the frame.
+            unit_scale: Size of one unit of the frame, in pixels, or the horizontal and vertical sizes.
+                The border width and the corner radius, given in pixels by the skin, are converted accordingly.
 
         Returns:
             The geometry, or None when there is nothing to draw.
@@ -83,21 +125,24 @@ class FrameDecoration:
         Note:
             Must be be called each time the frame size changes.
         """
-        if self.corner_radius:
-            if self._corner_texture is None:
-                generator = CircleTextureGenerator(
-                    radius=self.corner_radius,
-                    border_width=self.border_width,
-                    border_color=self.border_color,
-                    inner_color=self.background_color,
-                )
-                self._corner_texture = generator.generate_circle()
-            geom = FrameGeom(size, (self.corner_radius, self.corner_radius), texture=True, fill=True)
-            geom.set_texture(self._corner_texture)
-            geom.set_transparency(TransparencyAttrib.M_alpha)
-            return geom
-        elif self.has_border:
-            geom = FrameGeom(size, (self.border_width, self.border_width), texture=False)
-            geom.set_color(*self.border_color)
-            return geom
-        return None
+        return frame_geom(
+            size,
+            self.background_color,
+            self.corner_radius,
+            self.border_width,
+            self.border_color,
+            unit_scale,
+            origin,
+        )
+
+    def apply(self, frame: DirectGuiWidget, size: Tuple[float, float]) -> None:
+        """
+        Draw the decoration on a frame whose top left corner is its origin, and resize the frame to `size`.
+
+        Args:
+            frame: The frame to draw, its frame color and geometry are replaced
+            size: The (width, height) of the frame, in pixels
+        """
+        frame['frameSize'] = (0, size[0], -size[1], 0)
+        frame['frameColor'] = self.frame_color() or TRANSPARENT
+        frame['geom'] = self.build_geom(size)

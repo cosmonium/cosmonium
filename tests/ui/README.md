@@ -19,7 +19,14 @@ This directory contains unit tests covering functionalities related to the dock 
 - **dock/test_layouts.py**: Unit tests for the dock layouts, their sizing and their box model.
 
 
-### 3. Loaders Tests (`loaders`)
+### 3. Widgets Tests (`widgets`)
+
+This directory contains unit tests covering the widgets decorated by the skin (borders, rounded corners).
+
+- **widgets/test_decorated_frame.py**: Unit tests for the border, rounded corners and padding of the DirectGUI widgets.
+
+
+### 4. Loaders Tests (`loaders`)
 
 This directory contains unit tests covering functionalities related to the loaders module.
 
@@ -27,6 +34,6 @@ This directory contains unit tests covering functionalities related to the loade
 - **loaders/test_integration.py**:  Integration tests for UI configuration loaders.
 
 
-### 4. Markdown Tests (`markdown`)
+### 5. Markdown Tests (`markdown`)
 
 This directory contains unit tests covering functionalities related to the markdown rendering module.

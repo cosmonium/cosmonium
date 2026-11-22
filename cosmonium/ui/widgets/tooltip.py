@@ -100,9 +100,7 @@ class Tooltip:
         width = label_width + left + right
         height = label_height + bottom + top
         self.frame_size = (width, height)
-        self.frame['frameSize'] = (0, width, -height, 0)
-        self.frame['frameColor'] = self.decoration.frame_color()
-        self.frame['geom'] = self.decoration.build_geom(self.frame_size)
+        self.decoration.apply(self.frame, self.frame_size)
         # Place the label so its own (possibly off-center) glyph bounds land inset from the frame edges.
         self.label.set_pos(left - label_bounds[0], 0, -top - label_bounds[3])
 
