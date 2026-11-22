@@ -20,7 +20,7 @@
 
 from __future__ import annotations
 
-from math import sqrt
+from math import ceil, sqrt
 
 from panda3d.core import LColor, PNMImage, Texture
 
@@ -60,8 +60,8 @@ class CircleTextureGenerator:
         self.inner_color = LColor(inner_color if inner_color is not None else (0, 0, 0, 0))
         # Outside of the shape, the color is the border color but fully transparent to avoid blending artifacts
         self.outer_color = LColor(self.border_color.x, self.border_color.y, self.border_color.z, 0)
-        # Texture size is based on diameter plus one pixel padding for antialiasing
-        self.texture_size = int(radius * 2 + 2)
+        # The texture is exactly as large as the circle, the corners of a frame are the quarters of the texture
+        self.texture_size = max(2, ceil(radius * 2))
 
     def _distance_from_center(self, x: int, y: int, center_x: float, center_y: float) -> float:
         """
