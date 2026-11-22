@@ -26,7 +26,6 @@ from typing import TYPE_CHECKING
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectGuiBase import DirectGuiWidget
 from directguilayout.gui import Widget as SizerWidget
-from panda3d.core import PNMImage, Texture
 
 from ..skin import UIElement, UISkin, combine_classes, resolve_edge_lengths
 from ..widgets.tooltip import tooltip_instance
@@ -205,15 +204,3 @@ class DGuiDockWidget(DockWidgetBase):
         self.is_enabled = enabled
         self.widget.dgui_obj['state'] = DGG.NORMAL if enabled else DGG.DISABLED
         return False
-
-
-class FrameColorTexture:
-    def __init__(self, background_color, border_color):
-        self.size = 3
-        self.image = PNMImage(self.size, self.size, num_channels=4)
-        for i in range(self.size):
-            for j in range(self.size):
-                self.image.set_xel_a(j, i, *border_color)
-        self.image.set_xel_a(1, 1, *background_color)
-        self.texture = Texture()
-        self.texture.load(self.image)
