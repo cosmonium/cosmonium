@@ -58,7 +58,8 @@ class CircleTextureGenerator:
         self.border_width = border_width
         self.border_color = LColor(border_color)
         self.inner_color = LColor(inner_color if inner_color is not None else (0, 0, 0, 0))
-        self.outer_color = LColor(0)
+        # Outside of the shape, the color is the border color but fully transparent to avoid blending artifacts
+        self.outer_color = LColor(self.border_color.x, self.border_color.y, self.border_color.z, 0)
         # Texture size is based on diameter plus one pixel padding for antialiasing
         self.texture_size = int(radius * 2 + 2)
 
