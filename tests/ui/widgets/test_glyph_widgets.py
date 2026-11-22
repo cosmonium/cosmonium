@@ -1,0 +1,124 @@
+#
+# This file is part of Cosmonium.
+#
+# Copyright (C) 2018-2026 Laurent Deru.
+#
+# Cosmonium is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# Cosmonium is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with Cosmonium.  If not, see <https://www.gnu.org/licenses/>.
+#
+
+"""Unit tests for the widgets drawing their indicators with the glyphs of an icon font."""
+
+import pytest
+from direct.gui import DirectGuiGlobals as DGG
+from direct.gui.DirectButton import DirectButton
+from direct.gui.DirectFrame import DirectFrame
+from direct.gui.OnscreenText import OnscreenText
+from direct.showbase.MessengerGlobal import messenger
+from panda3d.core import NodePath
+
+from cosmonium.ui.skin import Selector, UIElement, UISkin, UISkinEntry
+from cosmonium.ui.widgets.glyph import bind_hover_color, center_glyph
+
+
+def bounds_center(widget, component='text0'):
+    low, high = widget.component(component).get_tight_bounds()
+    return ((low.x + high.x) / 2, (low.z + high.z) / 2)
+
+
+class TestCenterGlyph:
+    def test_the_obunds_of_the_glyph_is_moved_to_the_origin(self):
+        button = DirectButton(parent=NodePath('root'), text='O', text_scale=20)
+        # On the baseline of its text, a glyph is above the origin
+        assert bounds_center(button)[1] > 1
+
+        assert center_glyph(button) is True
+
+        assert bounds_center(button) == pytest.approx((0, 0), abs=1e-3)
+
+    def test_every_state_of_a_button_shows_the_centered_glyph(self):
+        button = DirectButton(parent=NodePath('root'), text='O', text_scale=20)
+
+        center_glyph(button)
+
+        for state in range(4):
+            assert bounds_center(button, f'text{state}') == pytest.approx((0, 0), abs=1e-3)
+
+    def test_the_glyph_is_centered_again_when_it_changes(self):
+        button = DirectButton(parent=NodePath('root'), text='O', text_scale=20)
+        center_glyph(button)
+
+        button['text'] = 'j'
+        center_glyph(button)
+
+        assert bounds_center(button) == pytest.approx((0, 0), abs=1e-3)
+
+    def test_a_widget_without_text_is_left_alone(self):
+        frame = DirectFrame(parent=NodePath('root'))
+
+        assert center_glyph(frame) is False
+
+
+def text_skin(normal, hover):
+    skin = UISkin()
+    base = UISkinEntry(Selector('onscreen-text', None, None, None), {})
+    base.text_color = normal
+    skin.add_entry(base)
+    if hover is not None:
+        over = UISkinEntry(Selector('onscreen-text', 'hover', None, None), {})
+        over.text_color = hover
+        skin.add_entry(over)
+    return skin
+
+
+def foreground(text):
+    return tuple(text.textNode.get_text_color())
+
+
+class TestBindHoverColor:
+    NORMAL = (0.5, 0.5, 0.5, 1)
+    HOVER = (1, 1, 1, 1)
+
+    def make(self, skin):
+        frame = DirectFrame(parent=NodePath('root'), state=DGG.NORMAL)
+        text = OnscreenText(parent=frame, text='X', fg=self.NORMAL)
+        return frame, text, bind_hover_color(frame, text, UIElement('onscreen-text'), skin)
+
+    def test_the_text_has_the_color_of_the_hover_state_under_the_mouse(self):
+        frame, text, bound = self.make(text_skin(self.NORMAL, self.HOVER))
+
+        messenger.send(DGG.WITHIN + frame.guiId, [None])
+
+        assert bound is True
+        assert foreground(text) == self.HOVER
+
+    def test_the_text_gets_its_color_back_when_the_mouse_leaves(self):
+        frame, text, _ = self.make(text_skin(self.NORMAL, self.HOVER))
+
+        messenger.send(DGG.WITHIN + frame.guiId, [None])
+        messenger.send(DGG.WITHOUT + frame.guiId, [None])
+
+        assert foreground(text) == self.NORMAL
+
+    def test_nothing_is_bound_when_the_skin_has_no_hover_color(self):
+        frame, text, bound = self.make(text_skin(self.NORMAL, None))
+
+        messenger.send(DGG.WITHIN + frame.guiId, [None])
+
+        assert bound is False
+        assert foreground(text) == self.NORMAL
+
+    def test_nothing_is_bound_when_the_hover_color_is_the_normal_one(self):
+        _, _, bound = self.make(text_skin(self.NORMAL, self.NORMAL))
+
+        assert bound is False

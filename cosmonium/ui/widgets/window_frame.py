@@ -30,6 +30,7 @@ from panda3d.core import PGSliderBar, Point3, TextNode
 from ..skin import UIElement
 from .decorated_frame import FrameDecoration
 from .draggable import DraggableWidgetMixin
+from .glyph import bind_hover_color
 
 
 class WindowFrame(DraggableWidgetMixin):
@@ -99,6 +100,7 @@ class WindowFrame(DraggableWidgetMixin):
             mayChange=True,
             **close_style,
         )
+        bind_hover_color(self.close_frame, self.close, close_element, self.skin)
         bounds = self.close.get_tight_bounds()
         size = bounds[1] - bounds[0]
         bottom_left = bounds[0]

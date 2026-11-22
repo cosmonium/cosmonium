@@ -172,6 +172,11 @@
   font-size: 16px
   content: "\U000F0156" # mdi-close
 
+- element: onscreen-text
+  class: close-text
+  state: hover
+  text-color: var(text-primary)
+
 # Generic widgets
 
 - element: button

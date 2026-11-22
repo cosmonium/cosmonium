@@ -30,6 +30,7 @@ from panda3d.core import TextNode
 
 from ..skin import UIElement, resolve_edge_lengths
 from .decorated_frame import FrameDecoration
+from .glyph import bind_hover_color
 
 if TYPE_CHECKING:
     from ..config.models import TipConfig
@@ -113,6 +114,7 @@ class TipsOverlay:
             mayChange=True,
             **close_style,
         )
+        bind_hover_color(self.close_frame, self.close_text, close_text_element, self.skin)
         close_bounds = self.close_text.get_tight_bounds()
         close_size = max(close_bounds[1][0] - close_bounds[0][0], close_bounds[1][2] - close_bounds[0][2])
         close_pad = close_size * 0.4
