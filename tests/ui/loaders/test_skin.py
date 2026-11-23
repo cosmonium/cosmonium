@@ -236,3 +236,27 @@ variables:
         skin = loader.load(skin_file)
 
         assert skin.entries[0].background_color == LColor(0, 0, 0, 1)
+
+
+class TestContent:
+    """Tests for the `content` property of the skin entries."""
+
+    def test_content_can_be_an_escaped_unicode_code_point(self, yaml_file):
+        """Icon fonts use code points outside of the BMP, which YAML double-quoted strings can escape."""
+        skin_file = yaml_file(r"""
+- element: button
+  class: indicator
+  content: "\U000F0132"
+""")
+        skin = SkinLoader(None, ConfigValidator()).load(skin_file)
+
+        assert skin.entries[0].content == '\U000f0132'
+
+    def test_content_is_unset_by_default(self, yaml_file):
+        skin_file = yaml_file("""
+- element: button
+  background-color: "#000000"
+""")
+        skin = SkinLoader(None, ConfigValidator()).load(skin_file)
+
+        assert skin.entries[0].content is None

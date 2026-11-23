@@ -640,3 +640,30 @@ class TestSizerStyle:
         element = UIElement(type_='sizer')
 
         assert skin.get_style(element, usage='cell') == {'borders': (1, 2, 3, 4)}
+
+
+class TestContent:
+    """Tests for the `content` property, the text or icon glyph drawn by an element."""
+
+    def test_the_content_of_an_onscreen_text_is_its_text(self):
+        skin = UISkin()
+        skin.add_entry(
+            make_entry(Selector('onscreen-text', None, 'close-text', None), content='\U000f0156', font_size=_fixed(12))
+        )
+
+        params = skin.get_style(UIElement(type_='onscreen-text', class_='close-text'))
+
+        assert params['text'] == '\U000f0156'
+
+    def test_an_onscreen_text_without_content_keeps_the_text_given_by_its_widget(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('onscreen-text', None, None, None), font_size=_fixed(12)))
+
+        assert 'text' not in skin.get_style(UIElement(type_='onscreen-text'))
+
+    def test_content_is_not_inherited(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector(None, None, 'icons', None), content='x', font_size=_fixed(12)))
+        parent = UIElement(type_='frame', class_='icons')
+
+        assert skin.get(UIElement(type_='button', parent=parent)).content is None

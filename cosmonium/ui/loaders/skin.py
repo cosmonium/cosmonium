@@ -208,6 +208,9 @@ class SkinLoader(BaseComponentLoader):
         entry.width = self.parsers.length.parse(entry_config.width, entry_context)
         entry.height = self.parsers.length.parse(entry_config.height, entry_context)
 
+        # Parse content
+        entry.content = entry_config.content
+
         return entry
 
     @staticmethod

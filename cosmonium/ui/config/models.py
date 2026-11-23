@@ -470,6 +470,9 @@ class SkinEntryConfig(ConfigBase):
     )
     width: Optional[LengthValue] = Field(None, description="Element width (CSS value)")
     height: Optional[LengthValue] = Field(None, description="Element height (CSS value)")
+    content: Optional[str] = Field(
+        None, description=("Text or icon glyph drawn by the element, like the CSS `content` property")
+    )
 
 
 class SkinRootConfig(ConfigBase):

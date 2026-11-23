@@ -89,14 +89,15 @@ class WindowFrame(DraggableWidgetMixin):
         close_frame_element = UIElement('frame', class_='close-frame')
         self.close_frame = DirectFrame(parent=self.frame, state=DGG.NORMAL, **self.skin.get_style(close_frame_element))
         close_element = UIElement('onscreen-text', class_='close-text')
+        close_style = self.skin.get_style(close_element)
+        close_style.setdefault('text', 'X')
         self.close = OnscreenText(
-            text='X',
             style=Plain,
             parent=self.close_frame,
             pos=(0, 0),
             align=TextNode.ACenter,
             mayChange=True,
-            **self.skin.get_style(close_element),
+            **close_style,
         )
         bounds = self.close.get_tight_bounds()
         size = bounds[1] - bounds[0]

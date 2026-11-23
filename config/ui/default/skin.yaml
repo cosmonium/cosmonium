@@ -168,6 +168,9 @@
 - element: onscreen-text
   class: close-text
   text-color: var(text-muted)
+  font-family: Material Design Icons
+  font-size: 16px
+  content: "\U000F0156" # mdi-close
 
 # Generic widgets
 

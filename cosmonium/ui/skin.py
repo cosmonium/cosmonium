@@ -365,6 +365,17 @@ class UISkinEntry:
         if self.text_align is not None:
             parameters[key] = self.text_align
 
+    def add_content(self, parameters: dict, key: str = 'text') -> None:
+        """
+        Add the `content` property, when the skin sets one, to a DirectGUI parameters dict.
+
+        Args:
+            parameters: The DirectGUI parameters being built
+            key: Name of the DirectGUI parameter to fill in
+        """
+        if self.content is not None:
+            parameters[key] = self.content
+
     def get_font_parameters(self, element, skin, prefix=None, skip_scale=False, scale3=False, ui_scale=None):
         font_family = self.font_family
         font_style = Font.STYLE_NORMAL
@@ -506,6 +517,7 @@ class UISkinEntry:
                 'fg': self.text_color,
                 **(self.get_font_parameters(element, skin) if not skip_font else {}),
             }
+            self.add_content(parameters)
         elif dgui_type == 'option-menu':
             hover = skin.get(element, 'hover')
             parameters = {

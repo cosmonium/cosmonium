@@ -103,14 +103,15 @@ class TipsOverlay:
         close_frame_element = UIElement('frame', class_='close-frame')
         self.close_frame = DirectFrame(parent=self.frame, state=DGG.NORMAL, **self.skin.get_style(close_frame_element))
         close_text_element = UIElement('onscreen-text', class_='close-text')
+        close_style = self.skin.get_style(close_text_element)
+        close_style.setdefault('text', 'x')
         self.close_text = OnscreenText(
             parent=self.close_frame,
-            text='x',
             style=Plain,
             align=TextNode.ACenter,
             pos=(0, 0),
             mayChange=True,
-            **self.skin.get_style(close_text_element),
+            **close_style,
         )
         close_bounds = self.close_text.get_tight_bounds()
         close_size = max(close_bounds[1][0] - close_bounds[0][0], close_bounds[1][2] - close_bounds[0][2])
