@@ -136,6 +136,7 @@
   class: [tips, nav]
   background-color: var(bg-inset)
   text-color: var(text-secondary)
+  padding: 3px 10px
 
 - element: button
   class: [tips, nav]
@@ -183,6 +184,20 @@
   background-color: var(bg-inset)
   text-color: var(text-secondary)
   border-color: var(border)
+  border-radius: 4px
+
+# The buttons of the windows have room around their label, those of the docks do not
+- element: button
+  class: ok-button
+  padding: 4px 14px
+
+- element: button
+  class: current-time-button
+  padding: 4px 14px
+
+- element: button
+  class: cancel-button
+  padding: 4px 14px
 
 - element: button
   state: hover
@@ -376,6 +391,7 @@
     class: dock
   background-color: var(accent)
   text-color: var(text-on-accent)
+  border-radius: 4px
 
 - element: button
   state: checked

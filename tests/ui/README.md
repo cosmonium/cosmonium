@@ -23,8 +23,9 @@ This directory contains unit tests covering functionalities related to the dock 
 
 This directory contains unit tests covering the widgets decorated by the skin (borders, rounded corners and icon font glyphs).
 
-- **widgets/test_glyph_widgets.py**: Unit tests for the glyph helpers (centering, hover color).
+- **widgets/test_button.py**: Unit tests for the button styled by its skin: decoration, icon glyphs, skin state and label changes.
 - **widgets/test_decorated_frame.py**: Unit tests for the border, rounded corners and padding of the DirectGUI widgets.
+- **widgets/test_glyph_widgets.py**: Unit tests for the glyph helpers (centering, hover color).
 
 
 ### 4. Loaders Tests (`loaders`)

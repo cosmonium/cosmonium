@@ -23,12 +23,12 @@ import builtins
 from typing import TYPE_CHECKING, List
 
 from direct.gui import DirectGuiGlobals as DGG
-from direct.gui.DirectButton import DirectButton
 from direct.gui.DirectFrame import DirectFrame
 from direct.gui.OnscreenText import OnscreenText, Plain
 from panda3d.core import TextNode
 
 from ..skin import UIElement, resolve_edge_lengths
+from .button import SkinnedButton
 from .decorated_frame import FrameDecoration
 from .glyph import bind_hover_color
 
@@ -83,22 +83,21 @@ class TipsOverlay:
         self.counter_element = UIElement('onscreen-text', id_='tips-counter')
 
         nav_element = UIElement('button', class_=('tips', 'nav'))
-        nav_style = self.skin.get_style(nav_element)
-        self.back_button = DirectButton(
-            parent=self.frame,
+        self.back_button = SkinnedButton(
+            self.frame,
+            element=nav_element,
+            skin=self.skin,
             text=_('Back'),
             text_align=TextNode.ACenter,
-            relief=DGG.FLAT,
             command=self._on_back,
-            **nav_style,
         )
-        self.next_button = DirectButton(
-            parent=self.frame,
+        self.next_button = SkinnedButton(
+            self.frame,
+            element=nav_element,
+            skin=self.skin,
             text=_('Next'),
             text_align=TextNode.ACenter,
-            relief=DGG.FLAT,
             command=self._on_next,
-            **nav_style,
         )
 
         close_frame_element = UIElement('frame', class_='close-frame')
@@ -178,9 +177,7 @@ class TipsOverlay:
     def _update_content(self) -> None:
         self._create_text()
         is_last = self.index == len(self.tips) - 1
-        self.next_button['text'] = _('Got it') if is_last else _('Next')
-        # DirectButton doesn't auto-resize its frame when its text changes.
-        self.next_button.resetFrameSize()
+        self.next_button.set_text(_('Got it') if is_last else _('Next'))
         if self.index == 0:
             self.back_button.hide()
         else:

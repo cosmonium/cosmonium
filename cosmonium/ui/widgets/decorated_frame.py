@@ -26,11 +26,15 @@ from typing import Iterable, Optional, Tuple
 from direct.gui.DirectGuiBase import DirectGuiWidget
 from panda3d.core import NodePath
 
-from ..skin import UIElement, UISkin
-from .rounded_geom import UnitScale, content_inset, frame_geom
+from ..skin import UIElement, UISkin, normalize_classes
+from .rounded_geom import UnitScale, content_inset, frame_geom, scale_pair
 
 TRANSPARENT = (0, 0, 0, 0)
 
+# Skin states of the visual states of the DirectGUI widgets, in the order used by DirectGUI.
+#
+# A DirectButton (and so a DirectOptionMenu or DirectCheckButton) has 4 visual states
+BUTTON_STATES = (None, 'active', 'hover', 'disabled')
 # A DirectFrame has a single visual state
 FRAME_STATES = (None,)
 
@@ -146,3 +150,195 @@ class FrameDecoration:
         frame['frameSize'] = (0, size[0], -size[1], 0)
         frame['frameColor'] = self.frame_color() or TRANSPARENT
         frame['geom'] = self.build_geom(size)
+
+
+def _combine_states(*states) -> Optional[frozenset]:
+    """Merge several skin states (each a state name, an iterable of state names or None) into one set."""
+    result = frozenset()
+    for state in states:
+        result |= normalize_classes(state) or frozenset()
+    return result or None
+
+
+class WidgetDecoration:
+    """
+    Background color, border, rounded corners and padding of a DirectGUI widget.
+
+    The border and corners are drawn by geometries, one for each visual state of the widget.
+
+    The frame of the widget is grown by the width of the border and the padding so that the content of
+    the widget is not overlapped by the border.
+    Widgets with a size set by the skin or the application should not grow, the border is then drawn
+    inside the frame.
+
+    Note: The decoration follows the frame of the widget when it is resized with `resetFrameSize()`.
+    But a frame resized by setting its `frameSize` is not tracked.
+    """
+
+    def __init__(
+        self,
+        widget: DirectGuiWidget,
+        element: UIElement,
+        skin: UISkin,
+        states: Tuple[Optional[str], ...] = FRAME_STATES,
+        state: Optional[Iterable[str]] = None,
+        grow: bool = True,
+        unit_scale: Optional[UnitScale] = None,
+        background_property: str = 'background_color',
+    ):
+        """
+        Args:
+            widget: The widget to decorate
+            element: The skin element of the widget
+            skin: The skin of the ui
+            states: The skin state of each visual state of the widget
+            state: Extra custom skin states added to every visual state
+            grow: True to grow the frame of the widget by the border and padding, False to draw them
+                inside the frame
+            unit_scale: Size of one unit of the frame of the widget, in pixels, or the horizontal and vertical
+                sizes, or None to use the scale of the widget. It must be given when the widget is the child of
+                a scaled widget, see `scale_in()`.
+            background_property: The property of the skin giving the color of the background
+        """
+        self.widget = widget
+        self.element = element
+        self.skin = skin
+        self.states = states
+        self.grow = grow
+        self.unit_scale = unit_scale
+        self.background_property = background_property
+        self.decorations = []
+        self.padding = (0.0, 0.0, 0.0, 0.0)
+        # The frame of the widget before the decoration is applied
+        self.base_frame = None
+        self.resolve(state)
+
+    def resolve(self, state: Optional[Iterable[str]] = None) -> None:
+        """Resolve the look of every visual state of the widget from the skin."""
+        self.decorations = [
+            FrameDecoration(self.element, self.skin, _combine_states(state, visual_state), self.background_property)
+            for visual_state in self.states
+        ]
+        self.padding = self.skin.get(self.element, state).get_edge_lengths('padding', self.element, self.skin)
+
+    @property
+    def is_needed(self) -> bool:
+        """True if the skin defines something to decorate the widget with."""
+        return any(decoration.has_geom for decoration in self.decorations) or any(self.padding)
+
+    def attach(self, track: bool = True) -> None:
+        """
+        Decorate the widget.
+
+        Args:
+            track: True to keep the decoration in sync with the frame of the widget when it is resized with
+                `resetFrameSize()`
+        """
+        widget = self.widget
+        self.base_frame = tuple(widget.guiItem.getFrame())
+        if track:
+            original_set_frame_size = widget.setFrameSize
+
+            def set_frame_size(fClearFrame=0):
+                # The decoration is part of the bounds of the widget, remove it to measure the content only
+                self._clear()
+                # Measure the content of the widget, not the decorated frame
+                widget.__dict__.pop('getBounds', None)
+                original_set_frame_size(fClearFrame)
+                self.base_frame = tuple(widget.guiItem.getFrame())
+                self.update()
+
+            widget.setFrameSize = set_frame_size
+        self.update()
+
+    def set_state(self, state: Optional[Iterable[str]]) -> None:
+        """
+        Change the custom states of the widget.
+
+        Args:
+            state: The skin state added to every visual state of the widget, or None
+        """
+        self.resolve(state)
+        self.update()
+
+    def _clear(self) -> None:
+        if self.widget.hascomponent('geom0'):
+            self.widget.clearGeom()
+
+    def _insets(self, unit_scale: Tuple[float, float]) -> Tuple[float, float, float, float]:
+        """The space between the content and the border of the frame, in the units of the widget."""
+        border = max(decoration.content_inset for decoration in self.decorations)
+        left, right, bottom, top = (border + padding for padding in self.padding)
+        return (left / unit_scale[0], right / unit_scale[0], bottom / unit_scale[1], top / unit_scale[1])
+
+    def update(self) -> None:
+        """Rebuild the frame and the geometries of the widget."""
+        widget = self.widget
+        unit_scale = scale_pair(self.unit_scale or (widget.get_sx() or 1.0, widget.get_sz() or 1.0))
+        left, right, bottom, top = self.base_frame
+        if self.grow:
+            inset_left, inset_right, inset_bottom, inset_top = self._insets(unit_scale)
+            left, right = left - inset_left, right + inset_right
+            bottom, top = bottom - inset_bottom, top + inset_top
+            frame = [left, right, bottom, top]
+            widget.guiItem.setFrame(*frame)
+            widget.bounds = frame
+            # The widgets measure their content to compute their bounds, and some, like the entries, do not
+            # even take their geometry into account: the layouts must get the size of the decorated frame.
+            widget.getBounds = lambda state=0: list(frame)
+        # Some widgets, like the sliders, only show a part of their frame
+        visible_x, visible_z = widget['frameVisibleScale']
+        width, height = (right - left) * visible_x, (top - bottom) * visible_z
+        size = (width, height)
+        origin = ((left + right - width) / 2, (top + bottom + height) / 2)
+        self._clear()
+        geoms = []
+        for decoration in self.decorations:
+            geom = decoration.build_geom(size, origin, unit_scale)
+            # A state is never left without geometry as DirectGUI would stop creating the geometries of the next states
+            geoms.append(geom if geom is not None else NodePath('empty'))
+        if any(decoration.corner_radius for decoration in self.decorations):
+            # The rounded corners are drawn by the geometry, a square frame would show past them
+            colors = [decoration.frame_color() for decoration in self.decorations]
+            widget['frameColor'] = [color if color is not None else TRANSPARENT for color in colors]
+        widget['geom'] = geoms
+
+
+def decorate_widget(
+    widget: DirectGuiWidget,
+    element: UIElement,
+    skin: UISkin,
+    states: Tuple[Optional[str], ...] = FRAME_STATES,
+    state: Optional[Iterable[str]] = None,
+    grow: bool = True,
+    track: bool = True,
+    unit_scale: Optional[UnitScale] = None,
+    background_property: str = 'background_color',
+) -> Optional[WidgetDecoration]:
+    """
+    Draw the border and rounded corners of a widget, when the skin defines some.
+
+    Args:
+        widget: The widget to decorate
+        element: The skin element of the widget
+        skin: The skin of the ui
+        states: The skin state of each visual state of the widget, see `WidgetDecoration`
+        state: Extra custom states added to every visual state
+        grow: True to grow the frame of the widget by the border and padding, False to draw them
+            inside the frame
+        track: True to keep the decoration in sync with the frame of the widget when it is resized with
+            `resetFrameSize()`
+        unit_scale: Size of one unit of the frame of the widget, in pixels, or the horizontal and vertical
+            sizes, or None to use the scale of the widget. It must be given when the widget is the child of
+            a scaled widget, see `scale_in()`.
+        background_property: The property of the skin giving the color of the background
+
+    Returns:
+        The decoration of the widget, or None when the skin defines nothing to decorate it with and the
+        widget is left untouched.
+    """
+    decoration = WidgetDecoration(widget, element, skin, states, state, grow, unit_scale, background_property)
+    if not decoration.is_needed:
+        return None
+    decoration.attach(track)
+    return decoration

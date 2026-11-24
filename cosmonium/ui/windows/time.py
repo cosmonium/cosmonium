@@ -18,7 +18,6 @@
 #
 
 from direct.gui import DirectGuiGlobals as DGG
-from direct.gui.DirectButton import DirectButton
 from direct.gui.DirectFrame import DirectFrame
 from direct.gui.DirectLabel import DirectLabel
 from directguilayout.gui import Sizer
@@ -30,6 +29,7 @@ from ... import settings
 from ...events import EventsDispatcher
 from ..managers.window_manager import WindowManager
 from ..skin import UIElement
+from ..widgets.button import SkinnedButton
 from ..widgets.direct_widget_container import DirectWidgetContainer
 from .uiwindow import UIWindow
 
@@ -126,19 +126,20 @@ class TimeEditor(UIWindow):
         self.set_current_time()
         hsizer = Sizer("horizontal")
         ok_button_element = UIElement('button', class_='ok-button')
-        ok = DirectButton(parent=frame, text=_("OK"), command=self.ok, **self.skin.get_style(ok_button_element))
+        ok = SkinnedButton(frame, element=ok_button_element, skin=self.skin, text=_("OK"), command=self.ok)
         hsizer.add(SizerWidget(ok), alignments=("min", "center"), borders=self.borders)
         current_time_button_element = UIElement('button', class_='current-time-button')
-        current = DirectButton(
-            parent=frame,
+        current = SkinnedButton(
+            frame,
+            element=current_time_button_element,
+            skin=self.skin,
             text=_("Set current time"),
             command=self.set_current_time,
-            **self.skin.get_style(current_time_button_element),
         )
         hsizer.add(SizerWidget(current), alignments=("min", "center"), borders=self.borders)
         cancel_button_element = UIElement('button', class_='cancel-button')
-        cancel = DirectButton(
-            parent=frame, text=_("Cancel"), command=self.cancel, **self.skin.get_style(cancel_button_element)
+        cancel = SkinnedButton(
+            frame, element=cancel_button_element, skin=self.skin, text=_("Cancel"), command=self.cancel
         )
         hsizer.add(SizerWidget(cancel), alignments=("min", "center"), borders=self.borders)
         sizer.add(hsizer, borders=self.borders)

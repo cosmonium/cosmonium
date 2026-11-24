@@ -23,13 +23,16 @@
 import pytest
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectButton import DirectButton
+from direct.gui.DirectFrame import DirectFrame
 from panda3d.core import GeomVertexReader, LColor, NodePath
 
 from cosmonium.ui.loaders.parsers import LengthParser
 from cosmonium.ui.skin import Selector, UIElement, UISkin, UISkinEntry
 from cosmonium.ui.widgets.decorated_frame import (
+    BUTTON_STATES,
     TRANSPARENT,
     FrameDecoration,
+    decorate_widget,
     scale_in,
 )
 
@@ -112,11 +115,140 @@ class TestFrameDecoration:
         assert vertex_xs(geom) == [0, 2, 98, 100]
 
 
+class TestDecorateWidget:
+    def test_nothing_is_done_when_the_skin_defines_no_border_nor_padding(self, root):
+        skin = make_skin(('button', None, {'background_color': BACKGROUND}))
+        button = make_button(root)
+        frame = frame_of(button)
+        assert decorate_widget(button, UIElement('button'), skin, BUTTON_STATES) is None
+        assert frame_of(button) == frame
+        assert not button.hascomponent('geom0')
+
+    def test_a_border_without_radius_keeps_the_background_of_the_frame(self, root):
+        skin = make_skin(('button', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 2}))
+        button = make_button(root, frameColor=BACKGROUND)
+        assert decorate_widget(button, UIElement('button'), skin, BUTTON_STATES) is not None
+        assert button.hascomponent('geom0')
+        assert button['frameColor'] == BACKGROUND
+
+    def test_the_frame_is_hidden_behind_rounded_corners(self, root):
+        skin = make_skin(('button', None, {'background_color': BACKGROUND, 'border_radius': 6}))
+        button = make_button(root, frameColor=[BACKGROUND] * 4)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        assert list(button['frameColor']) == [TRANSPARENT] * 4
+
+    def test_every_state_of_a_button_has_its_geometry(self, root):
+        skin = make_skin(
+            ('button', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_radius': 6}),
+            ('button', 'hover', {'background_color': HOVER_BACKGROUND}),
+        )
+        button = make_button(root)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        assert all(button.hascomponent(f'geom{i}') for i in range(4))
+        textures = [button.component(f'geom{i}').find_texture('*') for i in range(4)]
+        # The hovered button has its own background, the others share the same texture
+        assert textures[2] != textures[0]
+        assert textures[1] == textures[0] == textures[3]
+
+    def test_the_frame_grows_by_the_border_and_the_padding(self, root):
+        skin = make_skin(
+            ('button', None, {'border_color': BORDER, 'border_width': 2, 'padding': '1px 3px'}),
+        )
+        button = make_button(root)
+        left, right, bottom, top = frame_of(button)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        # 1px of padding vertically, 3px horizontally, and 2px of border all around
+        assert frame_of(button) == [left - 5, right + 5, bottom - 3, top + 3]
+
+    def test_the_corner_clearance_is_reserved_around_the_content(self, root):
+        skin = make_skin(
+            (
+                'button',
+                None,
+                {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 1, 'border_radius': 6},
+            )
+        )
+        button = make_button(root)
+        left, right, bottom, top = frame_of(button)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        inset = 6 - (6 - 1) * 0.5**0.5
+        assert frame_of(button) == pytest.approx([left - inset, right + inset, bottom - inset, top + inset], abs=1e-3)
+
+    def test_the_bounds_of_the_widget_are_the_ones_of_its_decorated_frame(self, root):
+        skin = make_skin(('button', None, {'border_color': BORDER, 'border_width': 2}))
+        button = make_button(root)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        assert [round(value, 4) for value in button.getBounds()] == frame_of(button)
+
+    def test_a_fixed_size_frame_does_not_grow(self, root):
+        skin = make_skin(('button', None, {'border_color': BORDER, 'border_width': 2, 'padding': '4px'}))
+        button = make_button(root, frameSize=(0, 16, -16, 0))
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES, grow=False)
+        assert frame_of(button) == [0, 16, -16, 0]
+        assert button.hascomponent('geom0')
+
+    def test_the_decoration_follows_the_frame_when_it_is_resized(self, root):
+        skin = make_skin(('button', None, {'border_color': BORDER, 'border_width': 2}))
+        button = make_button(root)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        decorated = frame_of(button)
+        # Resizing with no change doesn't make the frame grow again
+        button.resetFrameSize()
+        assert frame_of(button) == decorated
+        button['text'] = 'Hello world !'
+        button.resetFrameSize()
+        resized = frame_of(button)
+        assert resized[1] - resized[0] > decorated[1] - decorated[0]
+        assert [round(value, 4) for value in button.getBounds()] == resized
+        undecorated = make_button(root, 'Hello world !')
+        left, right, bottom, top = frame_of(undecorated)
+        assert resized == [left - 2, right + 2, bottom - 2, top + 2]
+
+    def test_the_lengths_are_converted_to_the_units_of_a_scaled_widget(self, root):
+        skin = make_skin(('button', None, {'border_color': BORDER, 'border_width': 4}))
+        button = make_button(root, scale=(4, 1, 4))
+        left, right, bottom, top = frame_of(button)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        assert frame_of(button) == [left - 1, right + 1, bottom - 1, top + 1]
+
+    def test_the_unit_scale_can_be_given(self, root):
+        skin = make_skin(('button', None, {'border_color': BORDER, 'border_width': 4}))
+        button = make_button(root)
+        left, right, bottom, top = frame_of(button)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES, unit_scale=2)
+        assert frame_of(button) == [left - 2, right + 2, bottom - 2, top + 2]
+
+    def test_the_state_of_the_widget_can_be_changed(self, root):
+        skin = make_skin(
+            ('button', None, {'background_color': BACKGROUND, 'border_radius': 6}),
+            ('button', 'checked', {'background_color': HOVER_BACKGROUND}),
+        )
+        button = make_button(root)
+        decoration = decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        unchecked = button.component('geom0').find_texture('*')
+        decoration.set_state('checked')
+        assert button.component('geom0').find_texture('*') != unchecked
+
+    def test_a_frame_without_states_is_decorated(self, root):
+        skin = make_skin(('frame', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 2}))
+        frame = DirectFrame(parent=root, frameSize=(0, 100, -50, 0))
+        decorate_widget(frame, UIElement('frame'), skin)
+        assert frame.hascomponent('geom0')
+        assert frame_of(frame) == [-2, 102, -52, 2]
+
+
 class TestNonUniformScale:
     def test_the_lengths_follow_the_scale_of_each_direction(self):
         skin = make_skin(('frame', None, {'border_color': BORDER, 'border_width': 4}))
         geom = FrameDecoration(UIElement('frame'), skin).build_geom((100, 50), unit_scale=(4, 2))
         assert vertex_xs(geom) == [0, 1, 99, 100]
+
+    def test_the_frame_of_a_widget_grows_in_the_units_of_each_direction(self, root):
+        skin = make_skin(('button', None, {'border_color': BORDER, 'border_width': 4}))
+        button = make_button(root, scale=(4, 1, 2))
+        left, right, bottom, top = frame_of(button)
+        decorate_widget(button, UIElement('button'), skin, BUTTON_STATES)
+        assert frame_of(button) == [left - 1, right + 1, bottom - 2, top + 2]
 
     def test_the_scale_of_a_component_is_relative_to_the_given_node(self, root):
         parent = NodePath('parent')

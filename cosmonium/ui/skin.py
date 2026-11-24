@@ -465,6 +465,7 @@ class UISkinEntry:
                 text_fg = self.resolve_button_color(element, skin, 'text_color', extra_state=state)
                 for i in range(text_states):
                     parameters[f'text{i}_fg'] = text_fg[i]
+                self.add_content(parameters)
             self.add_text_align(parameters)
         elif dgui_type == 'borders':
             parameters = {

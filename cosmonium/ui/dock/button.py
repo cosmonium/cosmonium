@@ -22,11 +22,9 @@ from __future__ import annotations
 import builtins
 from typing import TYPE_CHECKING
 
-from direct.gui.DirectButton import DirectButton
-from direct.gui.DirectGui import DGG
 from direct.gui.DirectGuiBase import DirectGuiWidget
-from panda3d.core import LVector3, MouseButton, NodePath, TextNode
 
+from ..widgets.button import SkinnedButton
 from .base import DGuiDockWidget
 
 if TYPE_CHECKING:
@@ -57,7 +55,9 @@ class ButtonDockWidget(DGuiDockWidget):
             menu: The name of the popup menu opened when the button is clicked, instead of an event
             context_menu: The name of the popup menu opened when the button is right-clicked
             is_icon: True when the label is a single icon glyph
-            rescale: True to resize the button to fit its content
+            rescale: True to scale the glyph of an icon button so that it fills the box of the button
+            text_checked: The label, or glyph, shown instead of `text` while the button is checked
+            checked: The condition telling whether the button is checked, or None for a plain button
             kwargs: The layout parameters common to every dock widget, see `DockWidgetBase`
         """
         DGuiDockWidget.__init__(self, **kwargs)
@@ -72,8 +72,6 @@ class ButtonDockWidget(DGuiDockWidget):
         # the skin's `checked` pseudo-class.
         self.checked_condition = checked
         self.text_checked = text_checked
-        self.button_element = None
-        self.skin = None
         self.is_checked = False
         self.dock = None
 
@@ -93,88 +91,25 @@ class ButtonDockWidget(DGuiDockWidget):
 
     def create(self, dock: Dock, parent, messenger, skin) -> DirectGuiWidget:
         self.dock = dock
-        self.skin = skin
-        style = skin.get(self.element)
-        font_size = style.resolved_font_size(self.element, skin)
-        if self.is_icon:
-            # Icon buttons: width and height define the box the glyph must fill, which may differ from the skin's
-            # font-size. Scaling the whole node by width / font_size stretches the glyph to exactly fill that box.
-            width, height = style.resolved_size(self.element, skin)
-            scale = LVector3(width / font_size, 1, height / font_size)
-        else:
-            scale = LVector3(1, 1, 1)
         if self.menu is not None:
             command = self._open_menu
             extra_args = [self.menu]
         else:
             command = messenger.send
             extra_args = [self.event]
-        button_style = skin.get_style(self.element)
-        # The glyph or label is centered in the button unless the skin says otherwise
-        button_style.setdefault('text_align', TextNode.A_boxed_center)
-        button_kwargs = dict(
-            **button_style,
-            relief=DGG.FLAT,
-            pressEffect=1,
+        button = SkinnedButton(
+            element=self.element,
+            skin=skin,
+            icon=self.is_icon,
+            fit_glyph=self.rescale,
             text=self.text,
             textMayChange=True,
-            scale=scale,
             command=command,
             extraArgs=extra_args,
         )
-        if self.is_icon:
-            # A single-glyph icon button. Without an explicit frameSize, DirectButton auto-fits the frame to that
-            # glyph's own tight bounds, which varies per icon,-so a row of icon buttons ends up unevenly aligned.
-            # We force a uniform square frame instead and _center_icon() below then centers the glyph in it.
-            button_kwargs['frameSize'] = (0, font_size, -font_size, 0)
-        button = DirectButton(**button_kwargs)
         if self.context_menu is not None:
-            # Only the left button clicks a button by default
-            button.guiItem.addClickButton(MouseButton.three())
-            button.bind(DGG.B3CLICK, self._open_context_menu)
-        if self.is_icon:
-            self._center_icon(button, font_size)
-        bounds = button.getBounds()
-        if self.rescale and bounds is not None:
-            glyph_width = bounds[1] - bounds[0]
-            glyph_height = bounds[3] - bounds[2]
-            max_size = max(glyph_width, glyph_height)
-            # Shrink the button so the glyph's largest dimension matches the requested size.
-            ratio = font_size / max_size
-            button.set_scale(LVector3(scale[0] * ratio, 1, scale[2] * ratio))
+            button.set_context_command(self._open_context_menu)
         return button
-
-    def _center_icon(self, button, font_size):
-        """Center an icon glyph within the button frame.
-
-        TextNode has no vertical-centering concept, so a glyph is always placed with its baseline at the frame local
-        origin. Different icons have different bounds, the offset needed varies per glyph.
-
-        Correcting DirectGui 'text_pos' property by the measured error does not fully fix the issue, so we apply the
-        fix via the plain NodePath transform instead.
-        That correction has to be measured and applied relative to stateNodePath[0], not the button itself.
-
-        All four button states (ready/press/rollover/disabled) render the same glyph in the same place, so one
-        measurement (state 0) is enough to correct all of them.
-        """
-        reference = button.stateNodePath[0]
-        text_node = button.component('text0')
-        bounds = text_node.getTightBounds(reference)
-        if bounds is None:
-            return
-        lo, hi = bounds
-        glyph_center_x = (lo[0] + hi[0]) / 2
-        glyph_center_z = (lo[2] + hi[2]) / 2
-        frame_center_x = font_size / 2
-        frame_center_z = -font_size / 2
-        delta_x = frame_center_x - glyph_center_x
-        delta_z = frame_center_z - glyph_center_z
-        for component_name in button.components():
-            if not component_name.startswith('text'):
-                continue
-            component = button.component(component_name)
-            pos = NodePath.getPos(component, reference)
-            NodePath.setPos(component, reference, pos[0] + delta_x, pos[1], pos[2] + delta_z)
 
     def update(self, global_vars):
         has_changed = DGuiDockWidget.update(self, global_vars)
@@ -185,15 +120,9 @@ class ButtonDockWidget(DGuiDockWidget):
             return has_changed
         # Checked state has changed, update the button's style and text accordingly.
         self.is_checked = checked
-        new_state = 'checked' if checked else None
-        style = self.skin.get_style(self.element, state=new_state)
-        button = self.widget.dgui_obj
-        for key, value in style.items():
-            button[key] = value
+        button: SkinnedButton = self.widget.dgui_obj
+        button.set_skin_state('checked' if checked else None)
         if self.text_checked is not None:
-            button['text'] = self.text_checked if checked else self.text
-            if self.is_icon:
-                style = self.skin.get(self.element, state=new_state)
-                font_size = style.resolved_font_size(self.element, self.skin)
-                self._center_icon(button, font_size)
-        return has_changed
+            button.set_text(self.text_checked if checked else self.text)
+        # The size of a text button follows its style and its label, the one of an icon button is fixed
+        return has_changed or not self.is_icon

@@ -645,6 +645,24 @@ class TestSizerStyle:
 class TestContent:
     """Tests for the `content` property, the text or icon glyph drawn by an element."""
 
+    def test_the_content_of_a_button_is_its_text(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('button', None, None, None), content='\U000f0140', font_size=_fixed(12)))
+
+        assert skin.get_style(UIElement(type_='button'))['text'] == '\U000f0140'
+
+    def test_a_button_without_content_keeps_the_text_given_by_its_widget(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('button', None, None, None), font_size=_fixed(12)))
+
+        assert 'text' not in skin.get_style(UIElement(type_='button'))
+
+    def test_a_button_without_text_ignores_its_content(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('button', None, None, None), content='\U000f0140', font_size=_fixed(12)))
+
+        assert 'text' not in skin.get_style(UIElement(type_='button'), has_text=False)
+
     def test_the_content_of_an_onscreen_text_is_its_text(self):
         skin = UISkin()
         skin.add_entry(
