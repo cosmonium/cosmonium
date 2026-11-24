@@ -31,6 +31,7 @@ from ...fonts import Font, fontsManager
 from ..core.search import NameSearchController
 from ..core.ui_element import DockedUIElement
 from ..skin import UIElement
+from ..widgets.decorated_frame import ENTRY_STATES, decorate_widget
 
 
 class Query(DockedUIElement, DirectObject):
@@ -192,6 +193,7 @@ class Query(DockedUIElement, DirectObject):
             suppressKeys=1,
             **query_style,
         )
+        decorate_widget(self.query, query_element, self.skin, ENTRY_STATES)
         self.query.bind("press-escape-", self.escape)
         self.query.bind("press-tab-", self.select)
         self.query.accept(self.query.guiItem.getTypeEvent(), self.completion)

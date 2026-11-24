@@ -35,6 +35,8 @@ TRANSPARENT = (0, 0, 0, 0)
 #
 # A DirectButton (and so a DirectOptionMenu or DirectCheckButton) has 4 visual states
 BUTTON_STATES = (None, 'active', 'hover', 'disabled')
+# A DirectEntry has 3 visual states: with the focus, without it, and disabled
+ENTRY_STATES = ('focus', None, 'disabled')
 # A DirectFrame has a single visual state
 FRAME_STATES = (None,)
 

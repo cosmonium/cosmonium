@@ -36,6 +36,7 @@ from ... import settings
 from ...fonts import Font, fontsManager
 from ..core.search import NameSearchController
 from ..skin import UIElement, combine_classes
+from ..widgets.decorated_frame import ENTRY_STATES, decorate_widget
 from .base import DGuiDockWidget
 
 if TYPE_CHECKING:
@@ -84,6 +85,7 @@ class SearchDockWidget(DGuiDockWidget, DirectObject):
             focusOutCommand=self._on_focus_out,
             **entry_style,
         )
+        decorate_widget(self.entry, self.element, skin, ENTRY_STATES)
         self.entry.bind("press-escape-", self.escape)
         self.entry.bind("press-arrow_up-", self.move_selection, extraArgs=[-1])
         self.entry.bind("press-arrow_down-", self.move_selection, extraArgs=[1])

@@ -33,6 +33,7 @@ from ... import settings
 from ...parameters import UserParameter
 from ...utils import isclose
 from ..skin import UIElement
+from ..widgets.decorated_frame import ENTRY_STATES, decorate_widget
 from ..widgets.tabbed_frame import TabbedFrameContainer
 from .uiwindow import UIWindow
 
@@ -74,6 +75,7 @@ class ParamEditor(UIWindow):
             suppressKeys=1,
             **self.skin.get_style(entry_element),
         )
+        decorate_widget(entry, entry_element, self.skin, ENTRY_STATES)
         self._bind_application_wide_shortcuts(entry)
         widget = SizerWidget(entry)
         return widget

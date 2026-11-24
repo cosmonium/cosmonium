@@ -233,10 +233,18 @@
   background-color: var(bg-inset)
   text-color: var(text-secondary)
 
+# Entry: a rounded field with a border, lit with the accent color while it has the focus
 - element: entry
   background-color: var(bg-inset)
   text-color: var(text-primary)
   border-color: var(border)
+  border-width: 1px
+  border-radius: 4px
+  padding: 3px 6px
+
+- element: entry
+  state: focus
+  border-color: var(accent)
 
 - element: entry
   class: value-entry

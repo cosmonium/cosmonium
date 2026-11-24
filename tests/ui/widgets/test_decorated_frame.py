@@ -23,6 +23,7 @@
 import pytest
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectButton import DirectButton
+from direct.gui.DirectEntry import DirectEntry
 from direct.gui.DirectFrame import DirectFrame
 from panda3d.core import GeomVertexReader, LColor, NodePath
 
@@ -30,6 +31,7 @@ from cosmonium.ui.loaders.parsers import LengthParser
 from cosmonium.ui.skin import Selector, UIElement, UISkin, UISkinEntry
 from cosmonium.ui.widgets.decorated_frame import (
     BUTTON_STATES,
+    ENTRY_STATES,
     TRANSPARENT,
     FrameDecoration,
     decorate_widget,
@@ -229,6 +231,15 @@ class TestDecorateWidget:
         decoration.set_state('checked')
         assert button.component('geom0').find_texture('*') != unchecked
 
+    def test_an_entry_gets_the_bounds_of_its_decorated_frame(self, root):
+        skin = make_skin(('entry', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 2}))
+        entry = DirectEntry(parent=root, text_scale=16, width=10, relief=DGG.FLAT)
+        left, right, bottom, top = frame_of(entry)
+        decorate_widget(entry, UIElement('entry'), skin, ENTRY_STATES)
+        assert frame_of(entry) == [left - 2, right + 2, bottom - 2, top + 2]
+        assert [round(value, 4) for value in entry.getBounds()] == frame_of(entry)
+        assert all(entry.hascomponent(f'geom{i}') for i in range(3))
+
     def test_a_frame_without_states_is_decorated(self, root):
         skin = make_skin(('frame', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 2}))
         frame = DirectFrame(parent=root, frameSize=(0, 100, -50, 0))
@@ -259,3 +270,16 @@ class TestNonUniformScale:
         child.set_scale(5, 1, 7)
         assert scale_in(child, root) == pytest.approx((10, 21))
         assert scale_in(child, parent) == pytest.approx((5, 7))
+
+
+class TestEntryStates:
+    def test_an_entry_has_the_look_of_the_skin_for_each_of_its_states(self, root):
+        skin = make_skin(
+            ('entry', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 1}),
+            ('entry', 'focus', {'border_color': HOVER_BACKGROUND}),
+        )
+        entry = DirectEntry(parent=root, width=10)
+        decoration = decorate_widget(entry, UIElement('entry'), skin, ENTRY_STATES)
+
+        border_colors = [state.border_color for state in decoration.decorations]
+        assert border_colors == [HOVER_BACKGROUND, BORDER, BORDER]
