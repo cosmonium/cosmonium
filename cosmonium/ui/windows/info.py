@@ -29,6 +29,7 @@ from ...events import EventsDispatcher
 from ..managers.window_manager import WindowManager
 from ..object_info import ObjectInfo
 from ..skin import UIElement
+from ..widgets.decorated_frame import decorate_widget
 from ..widgets.direct_widget_container import DirectWidgetContainer
 from .uiwindow import UIWindow
 
@@ -72,11 +73,13 @@ class InfoWindow(UIWindow):
         title_label = DirectLabel(
             parent=frame, text=title, text_align=TextNode.ALeft, **self.skin.get_style(label_element)
         )
+        decorate_widget(title_label, label_element, self.skin)
         return title_label
 
     def make_text_entry(self, frame, text):
         label_element = UIElement('label', parent=self.element, class_='info-entry-label')
         label = DirectLabel(parent=frame, text=text, text_align=TextNode.ALeft, **self.skin.get_style(label_element))
+        decorate_widget(label, label_element, self.skin)
         return label
 
     def make_entries(self, frame, hsizer, body):

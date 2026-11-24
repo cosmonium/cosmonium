@@ -186,6 +186,7 @@ class ParamEditor(UIWindow):
             text_align=TextNode.A_left,
             **self.skin.get_style(label_element),
         )
+        decorate_widget(label, label_element, self.skin)
         widget = SizerWidget(label)
         hsizer.add(widget, alignments=("min", "center"), **self.skin.get_style(hsizer_element, usage='cell'))
         if param.param_type == UserParameter.TYPE_BOOL:
@@ -249,6 +250,7 @@ class ParamEditor(UIWindow):
                         text_align=TextNode.A_left,
                         **self.skin.get_style(label_element),
                     )
+                    decorate_widget(label, label_element, self.skin)
                     widget = SizerWidget(label)
                     sizer.add(widget, **self.skin.get_style(label_element, dgui='sizer', usage='cell'))
                 hsizer = Sizer("horizontal", prim_limit=3, **self.skin.get_style(hsizer_element))

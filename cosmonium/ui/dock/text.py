@@ -26,6 +26,7 @@ from direct.gui.DirectLabel import DirectLabel
 from panda3d.core import TextNode
 
 from ..skin import UISkin
+from ..widgets.decorated_frame import decorate_widget
 from .base import DGuiDockWidget
 
 if TYPE_CHECKING:
@@ -58,6 +59,7 @@ class TextDockWidget(DGuiDockWidget):
         style.setdefault('text_align', TextNode.A_boxed_left)
         self.text = ""
         label = DirectLabel(**style, text=self.text, textMayChange=True)
+        decorate_widget(label, self.element, skin)
         return label
 
     def update(self, global_vars):

@@ -25,6 +25,7 @@ from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectButton import DirectButton
 from direct.gui.DirectEntry import DirectEntry
 from direct.gui.DirectFrame import DirectFrame
+from direct.gui.DirectLabel import DirectLabel
 from panda3d.core import GeomVertexReader, LColor, NodePath
 
 from cosmonium.ui.loaders.parsers import LengthParser
@@ -270,6 +271,16 @@ class TestNonUniformScale:
         child.set_scale(5, 1, 7)
         assert scale_in(child, root) == pytest.approx((10, 21))
         assert scale_in(child, parent) == pytest.approx((5, 7))
+
+
+class TestDecorateLabels:
+    def test_a_label_is_decorated(self, root):
+        skin = make_skin(('label', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 2}))
+        label = DirectLabel(parent=root, text='Label', text_scale=16, relief=DGG.FLAT)
+        left, right, bottom, top = frame_of(label)
+        decorate_widget(label, UIElement('label'), skin)
+        assert label.hascomponent('geom0')
+        assert frame_of(label) == [left - 2, right + 2, bottom - 2, top + 2]
 
 
 class TestEntryStates:

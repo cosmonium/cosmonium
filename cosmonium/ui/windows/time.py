@@ -30,6 +30,7 @@ from ...events import EventsDispatcher
 from ..managers.window_manager import WindowManager
 from ..skin import UIElement
 from ..widgets.button import SkinnedButton
+from ..widgets.decorated_frame import decorate_widget
 from ..widgets.direct_widget_container import DirectWidgetContainer
 from .uiwindow import UIWindow
 
@@ -60,6 +61,7 @@ class TimeEditor(UIWindow):
             text_align=TextNode.A_left,
             **self.skin.get_style(label_element),
         )
+        decorate_widget(label, label_element, self.skin)
         return label
 
     def create_spin_entry(self, frame, value, value_range, width):
