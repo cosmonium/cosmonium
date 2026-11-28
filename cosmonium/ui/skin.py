@@ -25,6 +25,7 @@ import logging
 from dataclasses import dataclass
 from typing import Callable, FrozenSet, Iterable, Optional, Tuple, Union
 
+from direct.gui import DirectGuiGlobals as DGG
 from panda3d.core import LColor
 
 from .. import settings
@@ -520,20 +521,73 @@ class UISkinEntry:
             }
             self.add_content(parameters)
         elif dgui_type == 'option-menu':
-            hover = skin.get(element, 'hover')
+            # The option menu is scaled with its font size: the lengths set directly on the widget are fractions of it
+            item = UIElement(parent=element, type_='button', class_='item')
+            item_style = skin.get(item)
+            item_hover = skin.get(item, 'hover')
+            popup = UIElement(parent=element, type_='frame', class_='popup')
+            popup_style = skin.get(popup)
+            marker = UIElement(parent=element, type_='label', class_='popup-marker')
+            marker_style = skin.get(marker)
+            item_radius = item_style.get_length('border_radius', item, skin)
+            item_padding = item_style.get_edge_lengths('padding', item, skin)
+            popup_radius = popup_style.get_length('border_radius', popup, skin)
+            popup_padding = popup_style.get_edge_lengths('padding', popup, skin)
             parameters = {
                 'frameColor': self.resolve_button_color(element, skin, 'background_color', extra_state=state),
                 'text_fg': self.text_color,
-                # Item entries in the popup list share the closed menu's base colors; 'highlightColor' is
-                # DirectOptionMenu's own hover tint for whichever item is under the mouse.
-                'item_frameColor': self.background_color,
-                'item_text_fg': self.text_color,
-                'highlightColor': hover.background_color,
+                'buttonRadius': self.get_length('border_radius', element, skin),
+                'buttonBorderWidth': self.get_length('border_width', element, skin),
+                'buttonBorderColor': self.border_color,
+                'buttonPadding': self.get_edge_lengths('padding', element, skin),
+                # Item entries in the popup list have their own colors; 'highlightColor' is DirectOptionMenu's own
+                # hover tint for whichever item is under the mouse.
+                'item_frameColor': item_style.background_color,
+                'item_text_fg': item_style.text_color,
+                'item_pad': (
+                    (item_padding[0] + item_padding[1]) / 2 / font_size,
+                    (item_padding[2] + item_padding[3]) / 2 / font_size,
+                ),
+                'highlightColor': item_hover.background_color,
+                'highlightTextColor': item_hover.text_color,
                 'scale': (font_size, 1, font_size),
-                'popupMenu_frameColor': self.background_color,
+                'popupMenu_frameColor': popup_style.background_color,
+                'popupRadius': popup_radius,
+                'popupBorderWidth': popup_style.get_length('border_width', popup, skin),
+                'popupBorderColor': popup_style.border_color,
+                'popupPadding': ((popup_padding[0] + popup_padding[1]) / 2, (popup_padding[2] + popup_padding[3]) / 2),
+                # The margin above the list is the space between the button and the list
+                'popupGap': popup_style.get_edge_lengths('margin', popup, skin)[3],
                 **(self.get_font_parameters(element, skin, 'text_', skip_scale=True) if not skip_font else {}),
                 **(self.get_font_parameters(element, skin, 'item_text_', skip_scale=True) if not skip_font else {}),
             }
+            if popup_radius or item_radius:
+                # The list is painted by its own rounded geometry, only the highlight of the items is flat
+                parameters['item_relief'] = DGG.FLAT
+            if marker_style.content is not None:
+                # The indicator of the button is a glyph, drawn in a box of its own size around which there is a margin
+                marker_width, marker_height = marker_style.resolved_size(marker, skin)
+                marker_margin = marker_style.get_edge_lengths('margin', marker, skin)
+                parameters.update(
+                    {
+                        'popupMarker_text': marker_style.content,
+                        'popupMarker_text_fg': marker_style.text_color,
+                        'popupMarker_relief': None,
+                        'popupMarker_scale': 1,
+                        'popupMarker_frameSize': (
+                            -marker_width / 2 / font_size,
+                            marker_width / 2 / font_size,
+                            -marker_height / 2 / font_size,
+                            marker_height / 2 / font_size,
+                        ),
+                        'popupMarkerBorder': (
+                            (marker_margin[0] + marker_margin[1]) / 2 / font_size,
+                            (marker_margin[2] + marker_margin[3]) / 2 / font_size,
+                        ),
+                        **marker_style.get_font_parameters(marker, skin, 'popupMarker_text_', skip_scale=True),
+                        'popupMarker_text_scale': marker_style.resolved_font_size(marker, skin) / font_size,
+                    }
+                )
             self.add_text_align(parameters)
             self.add_text_align(parameters, 'item_text_align')
         elif dgui_type == 'scroll-bar':

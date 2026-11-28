@@ -26,6 +26,8 @@ This directory contains unit tests covering the widgets decorated by the skin (b
 - **widgets/test_button.py**: Unit tests for the button styled by its skin: decoration, icon glyphs, skin state and label changes.
 - **widgets/test_decorated_frame.py**: Unit tests for the border, rounded corners and padding of the DirectGUI widgets.
 - **widgets/test_glyph_widgets.py**: Unit tests for the glyph helpers (centering, hover color).
+- **widgets/test_option_menu.py**: Unit tests for the option menu: rounded button, drop-down list kept inside the screen and highlight.
+- **widgets/test_rounded_geom.py**: Unit tests for the rounded rectangles drawn behind the widgets.
 
 
 ### 4. Loaders Tests (`loaders`)

@@ -270,14 +270,64 @@
 - element: spin-box
   background-color: var(bg-inset)
 
+# Option menu: a rounded button, with a chevron glyph telling that it opens a list in a rounded panel,
+# whose items are highlighted when hovered.
 - element: option-menu
   background-color: var(bg-inset)
   text-color: var(text-primary)
   border-color: var(border)
+  border-width: 1px
+  border-radius: 4px
+  padding: 3px 6px
 
 - element: option-menu
   state: hover
   background-color: var(bg-hover)
+
+- element: option-menu
+  state: active
+  background-color: var(bg-hover)
+
+- element: label
+  class: popup-marker
+  parent:
+    element: option-menu
+  background-color: var(transparent)
+  text-color: var(text-secondary)
+  font-family: Material Design Icons
+  font-size: 18px
+  width: 18px
+  height: 18px
+  margin: 0px 4px
+  content: "\U000F0140" # mdi-chevron-down
+
+- element: frame
+  class: popup
+  parent:
+    element: option-menu
+  background-color: var(bg-base)
+  border-color: var(border)
+  border-width: 1px
+  border-radius: 6px
+  padding: 4px
+  margin: 4px 0px
+
+- element: button
+  class: item
+  parent:
+    element: option-menu
+  background-color: var(transparent)
+  text-color: var(text-secondary)
+  border-radius: 3px
+  padding: 6px 4px
+
+- element: button
+  class: item
+  state: hover
+  parent:
+    element: option-menu
+  background-color: var(accent)
+  text-color: var(text-on-accent)
 
 - element: tabbed-frame
   text-color: var(text-primary)

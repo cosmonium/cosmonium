@@ -22,62 +22,31 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from direct.gui.DirectGuiBase import DirectGuiWidget
-from direct.gui.DirectOptionMenu import DirectOptionMenu
 from panda3d.core import TextNode
 
 from ..skin import UISkin
+from ..widgets.option_menu import SkinnedOptionMenu
 from .base import DGuiDockWidget
 
 if TYPE_CHECKING:
     from .dock import Dock
 
 
-class _DockOptionMenu(DirectOptionMenu):
-    """A DirectOptionMenu that pops its item list towards the dock's free side, never over the
-    button itself.
-
-    A dock anchored to a screen edge only has room to grow away from that edge: a dock at the
-    bottom of the screen must pop its list upward, one at the right edge must pop it leftward,
-    and so on. This subclass overrides `showPopupMenu` to use the best position.
-    """
+class _DockOptionMenu(SkinnedOptionMenu):
+    """A SkinnedOptionMenu keeping its dock visible while its list is open."""
 
     def __init__(self, dock: Dock, **kw):
-        DirectOptionMenu.__init__(self, **kw)
+        SkinnedOptionMenu.__init__(self, **kw)
         self._dock = dock
         self.initialiseoptions(_DockOptionMenu)
 
     def showPopupMenu(self, event=None):
-        DirectOptionMenu.showPopupMenu(self, event)
-        self._reposition_popup()
-        # Showing the dropdown pins the dock visible.
+        SkinnedOptionMenu.showPopupMenu(self, event)
         self._dock.pin(self)
 
     def hidePopupMenu(self, event=None):
-        DirectOptionMenu.hidePopupMenu(self, event)
+        SkinnedOptionMenu.hidePopupMenu(self, event)
         self._dock.unpin(self)
-
-    def _reposition_popup(self):
-        frame_size = self.popupMenu['frameSize']
-        button_bounds = self.getBounds()
-        if frame_size is None or button_bounds is None:
-            return
-        left, right, bottom, top = frame_size
-        pos = self.popupMenu.get_pos(self)
-        if self._dock.direction == "horizontal":
-            # Always pop the list clear of the button: upward when the dock is at the bottom
-            # of the screen, downward otherwise.
-            if self._dock.location.startswith("bottom"):
-                pos.set_z(button_bounds[3] - bottom)
-            else:
-                pos.set_z(button_bounds[2] - top)
-        else:
-            # A vertical dock sits at the left or right of the screen: flip the list towards
-            # the screen's center so it doesn't spill off-screen.
-            if self._dock.location.endswith("right"):
-                pos.set_x(button_bounds[0] - right)
-            elif self._dock.location.endswith("left"):
-                pos.set_x(button_bounds[1] - left)
-        self.popupMenu.set_pos(self, pos)
 
 
 class OptionMenuDockWidget(DGuiDockWidget):
@@ -97,7 +66,7 @@ class OptionMenuDockWidget(DGuiDockWidget):
         self.items = items
         self.event = event
         # Note: selected is a callable that returns the currently selected item.
-        # But currenlt it is only called at creation time, so it won't update the selection if the value changes later.
+        # But currently it is only called at creation time, so it won't update the selection if the value changes later.
         self.selected = selected
 
     def create(self, dock: Dock, parent, messenger, skin: UISkin) -> DirectGuiWidget:

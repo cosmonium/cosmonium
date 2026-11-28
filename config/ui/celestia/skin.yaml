@@ -95,6 +95,13 @@
   background-color: var(bg-input)
   border-color: var(border-dark)
 
+- element: button
+  class: item
+  parent:
+    element: option-menu
+  background-color: var(bg-base)
+  text-color: var(text-primary)
+
 - element: tabbed-frame
   state: selected
   background-color: var(bg-surface)

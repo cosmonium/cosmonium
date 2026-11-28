@@ -142,3 +142,30 @@ def frame_geom(
     root = NodePath('frame-geom')
     geom.reparent_to(root)
     return root
+
+
+def rounded_geom(
+    size: Tuple[float, float],
+    radius: float,
+    color: Color,
+    border_width: float = 0.0,
+    border_color: Optional[Color] = None,
+    scale: UnitScale = 1.0,
+    origin: Tuple[float, float] = (0.0, 0.0),
+) -> NodePath:
+    """
+    Build the geometry of a filled rounded rectangle, see `frame_geom`.
+
+    Args:
+        size: The width and height of the rectangle, in the coordinates of the widget it decorates
+        radius: The radius of the corners, in pixels. It is clamped so the corners always fit the rectangle.
+        color: The fill color
+        border_width: The width of the border, in pixels, or 0 for no border
+        border_color: The color of the border, ignored without border
+        scale: The size in pixels of one unit of the widget coordinates
+        origin: The position of the top left corner of the rectangle, in the coordinates of the widget
+
+    Returns:
+        The geometry of the rounded rectangle
+    """
+    return frame_geom(size, color, max(radius, 1.0), border_width, border_color, scale, origin)

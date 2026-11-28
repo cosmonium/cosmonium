@@ -20,6 +20,8 @@
 
 """Unit tests for the CSS-like skin/selector."""
 
+from direct.gui import DirectGuiGlobals as DGG
+
 from cosmonium.ui.skin import ParentSelector, Selector, UIElement, UISkin, UISkinEntry
 
 
@@ -685,3 +687,144 @@ class TestContent:
         parent = UIElement(type_='frame', class_='icons')
 
         assert skin.get(UIElement(type_='button', parent=parent)).content is None
+
+
+def _option_menu_skin(**marker):
+    """A skin with a rounded option menu, a rounded list and a glyph marker."""
+    skin = UISkin()
+    skin.add_entry(
+        make_entry(
+            Selector('option-menu', None, None, None),
+            background_color='menu-bg',
+            text_color='menu-fg',
+            border_radius=_fixed(4),
+            font_size=_fixed(12),
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('frame', None, 'popup', None),
+            background_color='popup-bg',
+            border_color='popup-border',
+            border_width=_fixed(1),
+            border_radius=_fixed(6),
+            padding=[_fixed(2), _fixed(4), _fixed(6), _fixed(8)],
+            margin=[_fixed(0), _fixed(0), _fixed(0), _fixed(5)],
+            font_size=_fixed(12),
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('button', None, 'item', None),
+            background_color='item-bg',
+            text_color='item-fg',
+            padding=[_fixed(6), _fixed(6), _fixed(3), _fixed(3)],
+            font_size=_fixed(12),
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('button', 'hover', 'item', None),
+            background_color='item-hover-bg',
+            text_color='item-hover-fg',
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('label', None, 'popup-marker', None),
+            text_color='marker-fg',
+            width=_fixed(24),
+            height=_fixed(12),
+            margin=[_fixed(6), _fixed(6), _fixed(0), _fixed(0)],
+            font_size=_fixed(24),
+            **marker,
+        )
+    )
+    return skin
+
+
+class TestOptionMenuStyle:
+    """Tests for the style of an option menu, scaled to its font size."""
+
+    def test_the_corners_of_the_button_and_of_the_list_come_from_the_skin(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert params['buttonRadius'] == 4
+        assert params['popupRadius'] == 6
+
+    def test_the_button_gets_its_border_and_padding_from_the_option_menu(self):
+        skin = _option_menu_skin()
+        skin.add_entry(
+            make_entry(
+                Selector('option-menu', None, None, None),
+                border_color='menu-border',
+                border_width=_fixed(2),
+                padding=[_fixed(1), _fixed(2), _fixed(3), _fixed(4)],
+            )
+        )
+
+        params = skin.get_style(UIElement(type_='option-menu'))
+
+        assert params['buttonBorderWidth'] == 2
+        assert params['buttonBorderColor'] == 'menu-border'
+        assert params['buttonPadding'] == (1, 2, 3, 4)
+
+    def test_the_list_gets_its_colors_border_and_padding_from_the_popup_frame(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert params['popupMenu_frameColor'] == 'popup-bg'
+        assert params['popupBorderColor'] == 'popup-border'
+        assert params['popupBorderWidth'] == 1
+        # Horizontal and vertical padding, as the average of both sides
+        assert params['popupPadding'] == (3, 7)
+
+    def test_the_gap_between_the_button_and_the_list_is_the_margin_over_the_list(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert params['popupGap'] == 5
+
+    def test_items_have_their_own_colors_and_padding_relative_to_the_font_size(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert params['item_frameColor'] == 'item-bg'
+        assert params['item_text_fg'] == 'item-fg'
+        assert params['item_pad'] == (0.5, 0.25)
+
+    def test_the_highlighted_item_has_its_own_colors(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert params['highlightColor'] == 'item-hover-bg'
+        assert params['highlightTextColor'] == 'item-hover-fg'
+
+    def test_items_are_flat_when_the_list_is_rounded(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert params['item_relief'] == DGG.FLAT
+
+    def test_items_keep_their_relief_when_nothing_is_rounded(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('option-menu', None, None, None), font_size=_fixed(12)))
+
+        params = skin.get_style(UIElement(type_='option-menu'))
+
+        assert 'item_relief' not in params
+        assert params['buttonRadius'] == 0
+        assert params['popupRadius'] == 0
+
+    def test_the_popup_marker_is_left_alone_without_content(self):
+        params = _option_menu_skin().get_style(UIElement(type_='option-menu'))
+
+        assert not [key for key in params if key.startswith('popupMarker')]
+
+    def test_the_popup_marker_is_a_glyph_with_content(self):
+        params = _option_menu_skin(content='\U000f0140').get_style(UIElement(type_='option-menu'))
+
+        assert params['popupMarker_text'] == '\U000f0140'
+        assert params['popupMarker_text_fg'] == 'marker-fg'
+        assert params['popupMarker_relief'] is None
+        assert params['popupMarker_scale'] == 1
+        # 24x12 px box in a menu scaled to 12px, with a 6px margin on each side
+        assert params['popupMarker_frameSize'] == (-1.0, 1.0, -0.5, 0.5)
+        assert params['popupMarkerBorder'] == (0.5, 0)
+        # The 24px glyph is twice as big as the font of the menu
+        assert params['popupMarker_text_scale'] == 2

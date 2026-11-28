@@ -22,7 +22,6 @@ from direct.gui.DirectCheckButton import DirectCheckButton
 from direct.gui.DirectFrame import DirectFrame
 from direct.gui.DirectGui import DirectEntry, DirectSlider
 from direct.gui.DirectLabel import DirectLabel
-from direct.gui.DirectOptionMenu import DirectOptionMenu
 from directguilayout.gui import Sizer
 from directguilayout.gui import Widget as SizerWidget
 from directspinbox.DirectSpinBox import WHEELDOWN, WHEELUP, DirectSpinBox
@@ -34,6 +33,7 @@ from ...parameters import UserParameter
 from ...utils import isclose
 from ..skin import UIElement
 from ..widgets.decorated_frame import ENTRY_STATES, decorate_widget
+from ..widgets.option_menu import SkinnedOptionMenu
 from ..widgets.tabbed_frame import TabbedFrameContainer
 from .uiwindow import UIWindow
 
@@ -163,7 +163,7 @@ class ParamEditor(UIWindow):
         style = self.skin.get_style(option_menu_element)
         style.setdefault('text_align', TextNode.A_left)
         style.setdefault('item_text_align', TextNode.A_left)
-        option_menu = DirectOptionMenu(
+        option_menu = SkinnedOptionMenu(
             parent=frame,
             items=labels,
             initialitem=current_label if current_label in labels else 0,
