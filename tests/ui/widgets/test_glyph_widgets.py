@@ -19,6 +19,9 @@
 
 """Unit tests for the widgets drawing their indicators with the glyphs of an icon font."""
 
+import builtins
+from types import SimpleNamespace
+
 import pytest
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectButton import DirectButton
@@ -30,6 +33,13 @@ from panda3d.core import NodePath
 from cosmonium.ui.skin import Selector, UIElement, UISkin, UISkinEntry
 from cosmonium.ui.widgets.check_button import SkinnedCheckButton
 from cosmonium.ui.widgets.glyph import bind_hover_color, center_glyph
+from cosmonium.ui.widgets.spin_box import SkinnedSpinBox
+
+
+@pytest.fixture(autouse=True)
+def loader(monkeypatch):
+    """DirectSpinBox loads its own font with the global loader of ShowBase."""
+    monkeypatch.setattr(builtins, 'loader', SimpleNamespace(loadFont=lambda name: None), raising=False)
 
 
 def bounds_center(widget, component='text0'):
@@ -117,6 +127,74 @@ class TestCheckButton:
         button.commandFunc(None)
 
         assert values == [1, 0]
+
+
+class TestSpinBox:
+    def make(self, **kw):
+        return SkinnedSpinBox(
+            parent=NodePath('root'),
+            value=5,
+            valueType=int,
+            textFormat='{}',
+            minValue=0,
+            maxValue=10,
+            stepSize=1,
+            **kw,
+        )
+
+    def test_the_buttons_show_the_glyphs_of_the_skin(self):
+        spin_box = self.make(
+            incButton_text='U',
+            decButton_text='D',
+            incButton_frameSize=(-1, 1, -0.5, 0.5),
+            decButton_frameSize=(-1, 1, -0.5, 0.5),
+            incButton_relief=DGG.FLAT,
+            decButton_relief=DGG.FLAT,
+        )
+
+        assert spin_box.incButton.component('text0').textNode.get_text() == 'U'
+        assert spin_box.decButton.component('text0').textNode.get_text() == 'D'
+
+    def test_the_glyphs_are_centered_in_their_buttons(self):
+        spin_box = self.make(
+            incButton_text='O',
+            decButton_text='O',
+            incButton_text_scale=1.5,
+            decButton_text_scale=1.5,
+            incButton_frameSize=(-1, 1, -0.5, 0.5),
+            decButton_frameSize=(-1, 1, -0.5, 0.5),
+        )
+
+        assert bounds_center(spin_box.incButton) == pytest.approx((0, 0), abs=1e-3)
+        assert bounds_center(spin_box.decButton) == pytest.approx((0, 0), abs=1e-3)
+
+    def test_a_button_sized_on_its_text_keeps_its_text_where_it_is(self):
+        """The arrows of the original font are already in the middle of the button, which is sized on them."""
+        spin_box = self.make(incButton_text='O', decButton_text='O')
+
+        assert spin_box.incButton['frameSize'] is None
+        assert spin_box.incButton.component('text0').getTextPos() == (0, 0)
+
+    def test_the_buttons_are_stacked_next_to_the_entry(self):
+        spin_box = self.make(
+            incButton_text='O',
+            decButton_text='O',
+            incButton_frameSize=(-1, 1, -0.5, 0.5),
+            decButton_frameSize=(-1, 1, -0.5, 0.5),
+        )
+
+        assert spin_box.incButton.get_z() > spin_box.decButton.get_z()
+        assert spin_box.incButton.get_x() == pytest.approx(spin_box.decButton.get_x())
+        assert spin_box.incButton.get_x() > spin_box.valueEntry.get_x()
+
+    def test_the_value_is_stepped_by_the_buttons_as_before(self):
+        spin_box = self.make()
+
+        spin_box.doStep(1)
+        spin_box.doStep(1)
+        spin_box.doStep(-1)
+
+        assert spin_box.getValue() == 6
 
 
 def text_skin(normal, hover):

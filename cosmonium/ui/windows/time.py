@@ -22,7 +22,6 @@ from direct.gui.DirectFrame import DirectFrame
 from direct.gui.DirectLabel import DirectLabel
 from directguilayout.gui import Sizer
 from directguilayout.gui import Widget as SizerWidget
-from directspinbox.DirectSpinBox import DirectSpinBox
 from panda3d.core import TextNode
 
 from ... import settings
@@ -32,6 +31,7 @@ from ..skin import UIElement
 from ..widgets.button import SkinnedButton
 from ..widgets.decorated_frame import decorate_widget
 from ..widgets.direct_widget_container import DirectWidgetContainer
+from ..widgets.spin_box import SkinnedSpinBox
 from .uiwindow import UIWindow
 
 
@@ -66,7 +66,7 @@ class TimeEditor(UIWindow):
 
     def create_spin_entry(self, frame, value, value_range, width):
         spin_element = UIElement('spin-box', parent=self.element, class_='time-spin-box')
-        entry = DirectSpinBox(
+        entry = SkinnedSpinBox(
             parent=frame,
             value=value,
             valueType=int,
@@ -79,6 +79,7 @@ class TimeEditor(UIWindow):
             valueEntry_text_align=TextNode.A_left,
             **self.skin.get_style(spin_element),
         )
+        decorate_widget(entry, spin_element, self.skin)
         # Keep application-wide shortcuts (quit, fullscreen...) working while the spin box's
         # entry suppresses the rest of the keyboard.
         self.parent.shortcuts.bind_widget(entry.valueEntry)

@@ -645,15 +645,34 @@ class UISkinEntry:
                 'scale': (font_size, 1, font_size),
             }
             # The whole spin-box node is already scaled to font_size above, and that scale
-            # applies to every nested component, so the entry font scale must be skipped
+            # applies to every nested component, so font scale must be skipped
+            # and sizes must be down scaled by font_size.
             entry = UIElement(parent=element, type_='entry', class_='value-entry')
             parameters.update(skin.get_style(entry, prefix='valueEntry_', skip_scale=True))
-            # The increment/decrement buttons are plain color swatches with no label, so they never
-            # get a 'text' option and must not be given per-state text colors.
-            inc_button = UIElement(parent=element, type_='button', class_='inc-button')
-            parameters.update(skin.get_style(inc_button, prefix='incButton_', skip_font=True, has_text=False))
-            dec_button = UIElement(parent=element, type_='button', class_='dec-button')
-            parameters.update(skin.get_style(dec_button, prefix='decButton_', skip_font=True, has_text=False))
+            # The increment/decrement buttons are plain color with no label, so they never get a 'text' option
+            # and must not be given per-state text colors, unless the skin gives them a content to draw.
+            for name, class_ in (('incButton', 'inc-button'), ('decButton', 'dec-button')):
+                button = UIElement(parent=element, type_='button', class_=class_)
+                button_style = skin.get(button)
+                if button_style.content is None:
+                    parameters.update(skin.get_style(button, prefix=f'{name}_', skip_font=True, has_text=False))
+                    continue
+                width, height = button_style.resolved_size(button, skin)
+                parameters.update(skin.get_style(button, prefix=f'{name}_', skip_scale=True))
+                parameters.update(
+                    {
+                        f'{name}_relief': DGG.FLAT,
+                        f'{name}_borderWidth': (0, 0),
+                        f'{name}_pressEffect': 0,
+                        f'{name}_frameSize': (
+                            -width / 2 / font_size,
+                            width / 2 / font_size,
+                            -height / 2 / font_size,
+                            height / 2 / font_size,
+                        ),
+                        f'{name}_text_scale': button_style.resolved_font_size(button, skin) / font_size,
+                    }
+                )
         elif dgui_type == 'slider':
             parameters = {
                 'frameColor': self.text_color,

@@ -891,3 +891,48 @@ class TestCheckButtonStyle:
         assert 'indicatorGlyphs' not in params
         assert 'indicator_frameSize' not in params
         assert 'boxRelief' not in params
+
+
+class TestSpinBoxStyle:
+    """Tests for the buttons of a spin box, scaled to its font size."""
+
+    def _skin(self, with_content=True):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('spin-box', None, None, None), background_color='bg', font_size=_fixed(12)))
+        for class_, content in (('inc-button', 'up'), ('dec-button', 'down')):
+            skin.add_entry(
+                make_entry(
+                    Selector('button', None, class_, None),
+                    background_color='button-bg',
+                    text_color='button-fg',
+                    width=_fixed(24),
+                    height=_fixed(12),
+                    font_size=_fixed(24),
+                    content=content if with_content else None,
+                )
+            )
+        return skin
+
+    def test_the_buttons_are_glyphs_in_a_box_relative_to_the_font_size(self):
+        params = self._skin().get_style(UIElement(type_='spin-box'))
+
+        assert params['incButton_text'] == 'up'
+        assert params['decButton_text'] == 'down'
+        assert params['incButton_frameSize'] == (-1.0, 1.0, -0.5, 0.5)
+        assert params['decButton_frameSize'] == (-1.0, 1.0, -0.5, 0.5)
+        assert params['incButton_text_scale'] == 2
+        assert params['incButton_relief'] == DGG.FLAT
+
+    def test_the_glyph_of_a_button_has_a_color_for_each_state(self):
+        params = self._skin().get_style(UIElement(type_='spin-box'))
+
+        assert params['incButton_text0_fg'] == 'button-fg'
+        assert params['incButton_frameColor'] == ['button-bg'] * 4
+
+    def test_the_buttons_are_left_alone_without_content(self):
+        params = self._skin(with_content=False).get_style(UIElement(type_='spin-box'))
+
+        assert params['incButton_frameColor'] == ['button-bg'] * 4
+        assert 'incButton_text' not in params
+        assert 'incButton_frameSize' not in params
+        assert 'incButton_text0_fg' not in params

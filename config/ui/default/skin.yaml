@@ -240,10 +240,46 @@
   text-color: var(accent)
   content: "\U000F0132" # mdi-checkbox-marked
 
+# Increment and decrement buttons of the spin boxes
+- element: button
+  class: inc-button
+  background-color: var(transparent)
+  text-color: var(text-muted)
+  font-family: Material Design Icons
+  font-size: 16px
+  width: 16px
+  height: 10px
+  content: "\U000F0143" # mdi-chevron-up
+
 - element: button
   class: dec-button
-  background-color: var(bg-inset)
-  text-color: var(text-secondary)
+  background-color: var(transparent)
+  text-color: var(text-muted)
+  font-family: Material Design Icons
+  font-size: 16px
+  width: 16px
+  height: 10px
+  content: "\U000F0140" # mdi-chevron-down
+
+- element: button
+  class: inc-button
+  state: hover
+  text-color: var(text-primary)
+
+- element: button
+  class: dec-button
+  state: hover
+  text-color: var(text-primary)
+
+- element: button
+  class: inc-button
+  state: active
+  text-color: var(accent-bright)
+
+- element: button
+  class: dec-button
+  state: active
+  text-color: var(accent-bright)
 
 # Entry: a rounded field with a border, lit with the accent color while it has the focus
 - element: entry
@@ -260,7 +296,7 @@
 
 - element: entry
   class: value-entry
-  background-color: var(bg-inset)
+  background-color: var(transparent)
   text-color: var(text-primary)
 
 - element: check-button
@@ -277,6 +313,9 @@
 
 - element: spin-box
   background-color: var(bg-inset)
+  border-color: var(border)
+  border-width: 1px
+  border-radius: 4px
 
 # Option menu: a rounded button, with a chevron glyph telling that it opens a list in a rounded panel,
 # whose items are highlighted when hovered.

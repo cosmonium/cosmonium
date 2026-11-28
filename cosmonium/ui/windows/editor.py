@@ -23,7 +23,7 @@ from direct.gui.DirectGui import DirectEntry, DirectSlider
 from direct.gui.DirectLabel import DirectLabel
 from directguilayout.gui import Sizer
 from directguilayout.gui import Widget as SizerWidget
-from directspinbox.DirectSpinBox import WHEELDOWN, WHEELUP, DirectSpinBox
+from directspinbox.DirectSpinBox import WHEELDOWN, WHEELUP
 from panda3d.core import TextNode
 from tabbedframe.TabbedFrame import TabbedFrame
 
@@ -34,6 +34,7 @@ from ..skin import UIElement
 from ..widgets.check_button import SkinnedCheckButton
 from ..widgets.decorated_frame import ENTRY_STATES, decorate_check_button, decorate_widget
 from ..widgets.option_menu import SkinnedOptionMenu
+from ..widgets.spin_box import SkinnedSpinBox
 from ..widgets.tabbed_frame import TabbedFrameContainer
 from .uiwindow import UIWindow
 
@@ -136,7 +137,7 @@ class ParamEditor(UIWindow):
             value = param.get_param_component(component)
         else:
             value = param.get_param()
-        entry = DirectSpinBox(
+        entry = SkinnedSpinBox(
             parent=frame,
             value=value,
             valueType=value_type,
@@ -151,6 +152,7 @@ class ParamEditor(UIWindow):
             valueEntry_text_align=TextNode.A_left,
             **self.skin.get_style(spin_box_element),
         )
+        decorate_widget(entry, spin_box_element, self.skin)
         entry.valueEntry.unbind(WHEELUP)
         entry.valueEntry.unbind(WHEELDOWN)
         self._bind_application_wide_shortcuts(entry.valueEntry)
