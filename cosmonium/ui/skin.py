@@ -400,19 +400,6 @@ class UISkinEntry:
             parameters = {(prefix + key): value for (key, value) in parameters.items()}
         return parameters
 
-    def get_scale_from_width_height(self, element, skin, prefix=None, scale3=False):
-        width, height = self.resolved_size(element, skin)
-        if scale3:
-            scale = (width, 1, height)
-        else:
-            scale = (width, height)
-        parameters = {
-            'scale': scale,
-        }
-        if prefix is not None:
-            parameters = {(prefix + key): value for (key, value) in parameters.items()}
-        return parameters
-
     def resolve_button_color(self, element, skin, prop, extra_state=None):
         """
         Resolve skin entry `prop` for the four visual states of DirectButton,
@@ -674,14 +661,44 @@ class UISkinEntry:
                     }
                 )
         elif dgui_type == 'slider':
-            parameters = {
-                'frameColor': self.text_color,
-                **self.get_scale_from_width_height(element, skin, scale3=True),
-            }
-            # The thumb is a plain color swatch with no label, so it never gets a 'text' option and
-            # must not be given per-state text colors.
+            # The  `width` and `height` properties are for the track and.
+            # The thumb is a button of its own size, centered on the track,
+            # the slider widget being as high as the biggest of them.
+            length, thickness = self.resolved_size(element, skin)
             thumb = UIElement(parent=element, type_='button', class_='thumb')
-            parameters.update(skin.get_style(thumb, prefix='thumb_', has_text=False))
+            thumb_style = skin.get(thumb)
+            thumb_width, thumb_height = thumb_style.resolved_size(thumb, skin)
+            height = max(thickness, thumb_height)
+            parameters = {
+                'relief': DGG.FLAT,
+                'borderWidth': (0, 0),
+                'frameColor': self.background_color,
+                'frameSize': (-length / 2, length / 2, -height / 2, height / 2),
+                'frameVisibleScale': (1, thickness / height),
+                'trackThickness': thickness,
+                'trackRadius': self.get_length('border_radius', element, skin),
+            }
+            # The thumb is either a glyph, drawn in the text color of the button, or a plain box. The same
+            # color is used to paint it in both cases, so a glyph button must have a transparent background
+            parameters.update(skin.get_style(thumb, prefix='thumb_', has_text=thumb_style.content is not None))
+            # A box thumb with a border has beveled look, any other is flat
+            # TODO: Make a dedicated bevel style property ?
+            thumb_border = thumb_style.get_length('border_width', thumb, skin)
+            beveled = thumb_border > 0 and thumb_style.content is None
+            parameters.update(
+                {
+                    'thumb_relief': DGG.RAISED if beveled else DGG.FLAT,
+                    'thumb_borderWidth': (thumb_border, thumb_border) if beveled else (0, 0),
+                    'thumb_pressEffect': 0,
+                    'thumb_frameSize': (-thumb_width / 2, thumb_width / 2, -thumb_height / 2, thumb_height / 2),
+                }
+            )
+            # The fill is the part of the track before the thumb
+            fill = UIElement(parent=element, type_='frame', class_='fill')
+            fill_style = skin.get(fill)
+            if fill_style.background_color is not None:
+                parameters['fill_frameColor'] = fill_style.background_color
+                parameters['fillRadius'] = fill_style.get_length('border_radius', fill, skin)
         elif dgui_type == 'tabbed-frame':
             # A tab style with no state is its "unselected" look, overridden by
             # `selected` for the current tab and `disabled` for the inactive tab,

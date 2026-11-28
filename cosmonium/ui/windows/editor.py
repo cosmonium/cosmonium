@@ -19,7 +19,7 @@
 
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectFrame import DirectFrame
-from direct.gui.DirectGui import DirectEntry, DirectSlider
+from direct.gui.DirectGui import DirectEntry
 from direct.gui.DirectLabel import DirectLabel
 from directguilayout.gui import Sizer
 from directguilayout.gui import Widget as SizerWidget
@@ -34,6 +34,7 @@ from ..skin import UIElement
 from ..widgets.check_button import SkinnedCheckButton
 from ..widgets.decorated_frame import ENTRY_STATES, decorate_check_button, decorate_widget
 from ..widgets.option_menu import SkinnedOptionMenu
+from ..widgets.slider import SkinnedSlider
 from ..widgets.spin_box import SkinnedSpinBox
 from ..widgets.tabbed_frame import TabbedFrameContainer
 from .uiwindow import UIWindow
@@ -110,7 +111,7 @@ class ParamEditor(UIWindow):
             scaled_value = param.get_param_component(component, scale=True)
         else:
             scaled_value = param.get_param(scale=True)
-        slider = DirectSlider(
+        slider = SkinnedSlider(
             parent=frame,
             value=scaled_value,
             range=param.get_range(scale=True),

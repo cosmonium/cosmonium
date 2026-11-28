@@ -689,6 +689,131 @@ class TestContent:
         assert skin.get(UIElement(type_='button', parent=parent)).content is None
 
 
+def _slider_skin(**thumb):
+    """A skin with a 200x6 slider, a 16x16 thumb and a rounded filled track."""
+    skin = UISkin()
+    skin.add_entry(
+        make_entry(
+            Selector('slider', None, None, None),
+            background_color='track',
+            border_radius=_fixed(3),
+            width=_fixed(200),
+            height=_fixed(6),
+            font_size=_fixed(12),
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('button', None, 'thumb', None),
+            background_color='thumb-bg',
+            text_color='thumb-fg',
+            width=_fixed(16),
+            height=_fixed(16),
+            font_size=_fixed(18),
+            **thumb,
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('frame', None, 'fill', None),
+            background_color='fill',
+            border_radius=_fixed(2),
+            font_size=_fixed(12),
+        )
+    )
+    return skin
+
+
+class TestSliderStyle:
+    """Tests for the style of a slider."""
+
+    def test_the_slider_is_as_long_as_its_width_and_as_high_as_its_thumb(self):
+        params = _slider_skin().get_style(UIElement(type_='slider'))
+
+        assert params['frameSize'] == (-100, 100, -8, 8)
+
+    def test_the_track_is_as_thick_as_the_height_of_the_slider(self):
+        params = _slider_skin().get_style(UIElement(type_='slider'))
+
+        assert params['frameVisibleScale'] == (1, 6 / 16)
+        assert params['trackThickness'] == 6
+
+    def test_the_widget_is_as_high_as_its_track_when_the_thumb_is_smaller(self):
+        skin = _slider_skin()
+        skin.add_entry(make_entry(Selector('button', None, 'thumb', None), height=_fixed(4)))
+
+        params = skin.get_style(UIElement(type_='slider'))
+
+        assert params['frameSize'] == (-100, 100, -3, 3)
+        assert params['frameVisibleScale'] == (1, 1)
+
+    def test_the_colors_and_corners_of_the_track_and_of_its_fill_come_from_the_skin(self):
+        params = _slider_skin().get_style(UIElement(type_='slider'))
+
+        assert params['frameColor'] == 'track'
+        assert params['trackRadius'] == 3
+        assert params['fill_frameColor'] == 'fill'
+        assert params['fillRadius'] == 2
+
+    def test_the_thumb_is_a_box_of_its_own_size(self):
+        params = _slider_skin().get_style(UIElement(type_='slider'))
+
+        assert params['thumb_frameSize'] == (-8, 8, -8, 8)
+        assert params['thumb_frameColor'] == ['thumb-bg'] * 4
+        assert 'thumb_text' not in params
+        assert 'thumb_text0_fg' not in params
+
+    def test_a_box_thumb_with_a_border_is_beveled(self):
+        params = _slider_skin(border_width=_fixed(2)).get_style(UIElement(type_='slider'))
+
+        assert params['thumb_relief'] == DGG.RAISED
+        assert params['thumb_borderWidth'] == (2, 2)
+
+    def test_a_glyph_thumb_is_flat_whatever_its_border(self):
+        params = _slider_skin(border_width=_fixed(2), content='\U000f0765').get_style(UIElement(type_='slider'))
+
+        assert params['thumb_relief'] == DGG.FLAT
+        assert params['thumb_borderWidth'] == (0, 0)
+
+    def test_the_thumb_is_a_glyph_when_it_has_a_content(self):
+        params = _slider_skin(content='\U000f0765').get_style(UIElement(type_='slider'))
+
+        assert params['thumb_text'] == '\U000f0765'
+        assert params['thumb_text0_fg'] == 'thumb-fg'
+        assert params['thumb_text_scale'] == (18, 18)
+
+    def test_the_thumb_only_follows_the_slider_it_belongs_to(self):
+        skin = _slider_skin()
+        skin.add_entry(
+            make_entry(
+                Selector('button', None, 'thumb', None),
+                background_color='bar-thumb',
+            )
+        )
+        skin.add_entry(
+            make_entry(
+                ParentSelector(Selector('slider', None, None, None), Selector('button', None, 'thumb', None)),
+                background_color='slider-thumb',
+            )
+        )
+
+        slider_params = skin.get_style(UIElement(type_='slider'))
+        bar_thumb = UIElement(type_='button', class_='thumb', parent=UIElement(type_='scroll-bar'))
+
+        assert slider_params['thumb_frameColor'] == ['slider-thumb'] * 4
+        assert skin.get_style(bar_thumb, has_text=False)['frameColor'] == ['bar-thumb'] * 4
+
+    def test_the_fill_is_left_out_when_the_skin_has_none(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('slider', None, None, None), width=_fixed(200), height=_fixed(6)))
+        skin.add_entry(make_entry(Selector('button', None, 'thumb', None), width=_fixed(16), height=_fixed(16)))
+
+        params = skin.get_style(UIElement(type_='slider'))
+
+        assert 'fill_frameColor' not in params
+        assert 'fillRadius' not in params
+
+
 def _option_menu_skin(**marker):
     """A skin with a rounded option menu, a rounded list and a glyph marker."""
     skin = UISkin()

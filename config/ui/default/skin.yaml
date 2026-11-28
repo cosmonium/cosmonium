@@ -302,8 +302,45 @@
 - element: check-button
   background-color: var(transparent)
 
+# Slider: a thin rounded track, filled with the accent color up to a round thumb
 - element: slider
-  text-color: var(bg-inset)
+  background-color: var(bg-hover)
+  border-radius: 3px
+  width: 32em
+  height: 6px
+
+- element: frame
+  class: fill
+  parent:
+    element: slider
+  background-color: var(accent)
+  border-radius: 3px
+
+- element: button
+  class: thumb
+  parent:
+    element: slider
+  background-color: var(transparent)
+  text-color: var(text-primary)
+  font-family: Material Design Icons
+  font-size: 18px
+  width: 16px
+  height: 16px
+  content: "\U000F0765" # mdi-checkbox-blank-circle
+
+- element: button
+  class: thumb
+  state: hover
+  parent:
+    element: slider
+  text-color: var(text-on-accent)
+
+- element: button
+  class: thumb
+  state: active
+  parent:
+    element: slider
+  text-color: var(accent-bright)
 
 - element: scroll-bar
   background-color: var(bg-inset)
@@ -392,12 +429,6 @@
   background-color: var(accent)
 
 # Editor windows
-
-- element: slider
-  parent:
-    class: editor
-  width: 16em
-  height: 6em
 
 - element: label
   class: editor-section-label

@@ -91,9 +91,25 @@
   border-color: var(border-dark)
 
 - element: slider
-  text-color: var(text-inverted)
-  background-color: var(bg-input)
+  background-color: var(text-inverted)
   border-color: var(border-dark)
+  width: 32em
+  height: 2px
+
+- element: frame
+  class: fill
+  parent:
+    element: slider
+  background-color: var(bg-transparent)
+
+- element: button
+  class: thumb
+  parent:
+    element: slider
+  background-color: var(bg-surface)
+  border-width: 2px
+  width: 20px
+  height: 12px
 
 - element: button
   class: item
@@ -113,12 +129,6 @@
 - element: tabbed-frame
   state: active
   background-color: var(bg-surface)
-
-- element: slider
-  parent:
-    class: editor
-  width: 16em
-  height: 6em
 
 - element: label
   class: editor-section-label
