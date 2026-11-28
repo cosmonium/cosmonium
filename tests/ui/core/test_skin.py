@@ -828,3 +828,66 @@ class TestOptionMenuStyle:
         assert params['popupMarkerBorder'] == (0.5, 0)
         # The 24px glyph is twice as big as the font of the menu
         assert params['popupMarker_text_scale'] == 2
+
+
+class TestCheckButtonStyle:
+    """Tests for the glyph indicator of a check button."""
+
+    def _skin(self, checked_content='checked'):
+        skin = UISkin()
+        skin.add_entry(
+            make_entry(
+                Selector('button', None, 'indicator', None),
+                background_color='bg',
+                text_color='fg',
+                width=_fixed(18),
+                height=_fixed(14),
+                content='unchecked',
+                font_size=_fixed(12),
+            )
+        )
+        if checked_content is not None:
+            skin.add_entry(
+                make_entry(Selector('button', 'active', 'indicator', None), content=checked_content, text_color='on')
+            )
+        return skin
+
+    def test_the_indicator_glyphs_are_the_content_of_the_indicator_and_of_its_active_state(self):
+        params = self._skin().get_style(UIElement(type_='check-button'))
+
+        assert params['indicatorGlyphs'] == ('unchecked', 'checked')
+
+    def test_the_indicator_glyph_is_the_same_for_both_states_when_the_skin_has_one(self):
+        params = self._skin(checked_content=None).get_style(UIElement(type_='check-button'))
+
+        assert params['indicatorGlyphs'] == ('unchecked', 'unchecked')
+
+    def test_the_indicator_has_the_size_of_the_skin(self):
+        params = self._skin().get_style(UIElement(type_='check-button'))
+
+        assert params['indicator_frameSize'] == (-9, 9, -7, 7)
+        assert params['boxRelief'] == DGG.FLAT
+
+    def test_each_state_of_the_indicator_has_its_own_color(self):
+        params = self._skin().get_style(UIElement(type_='check-button'))
+
+        assert params['indicator_text0_fg'] == 'fg'
+        assert params['indicator_text1_fg'] == 'on'
+
+    def test_the_indicator_text_is_not_a_plain_string(self):
+        """DirectCheckButton resets it, the glyphs are given by the indicatorGlyphs of the widget."""
+        params = self._skin().get_style(UIElement(type_='check-button'))
+
+        assert 'indicator_text' not in params
+
+    def test_the_indicator_is_left_alone_without_content(self):
+        skin = UISkin()
+        skin.add_entry(
+            make_entry(Selector('button', None, 'indicator', None), background_color='bg', font_size=_fixed(12))
+        )
+
+        params = skin.get_style(UIElement(type_='check-button'))
+
+        assert 'indicatorGlyphs' not in params
+        assert 'indicator_frameSize' not in params
+        assert 'boxRelief' not in params

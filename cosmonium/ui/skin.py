@@ -478,8 +478,26 @@ class UISkinEntry:
                 'frameColor': self.resolve_button_color(element, skin, 'background_color', extra_state=state),
             }
             button = UIElement(parent=element, type_='button', class_='indicator')
+            button_style = skin.get(button)
             # The indicator is a DirectButton with only 2 states (unchecked/checked).
-            parameters.update(skin.get_style(button, prefix='indicator_', text_states=2))
+            parameters.update(skin.get_style(button, prefix='indicator_', text_states=2, has_text=True))
+            parameters.pop('indicator_text', None)
+            if button_style.content is not None:
+                # The indicator is a pair of glyphs:
+                # the glyph of the unchecked state is the content of the indicator
+                # the glyph of the checked state is the content of its `active` state.
+                width, height = button_style.resolved_size(button, skin)
+                checked_content = skin.get(button, 'active').content
+                parameters.update(
+                    {
+                        'boxRelief': DGG.FLAT,
+                        'indicator_frameSize': (-width / 2, width / 2, -height / 2, height / 2),
+                        'indicatorGlyphs': (
+                            button_style.content,
+                            checked_content if checked_content is not None else button_style.content,
+                        ),
+                    }
+                )
         elif dgui_type == 'entry':
             parameters = {
                 'text_fg': self.text_color,

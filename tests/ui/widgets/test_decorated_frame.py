@@ -23,6 +23,7 @@
 import pytest
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectButton import DirectButton
+from direct.gui.DirectCheckButton import DirectCheckButton
 from direct.gui.DirectEntry import DirectEntry
 from direct.gui.DirectFrame import DirectFrame
 from direct.gui.DirectLabel import DirectLabel
@@ -35,6 +36,7 @@ from cosmonium.ui.widgets.decorated_frame import (
     ENTRY_STATES,
     TRANSPARENT,
     FrameDecoration,
+    decorate_check_button,
     decorate_widget,
     scale_in,
 )
@@ -281,6 +283,20 @@ class TestDecorateLabels:
         decorate_widget(label, UIElement('label'), skin)
         assert label.hascomponent('geom0')
         assert frame_of(label) == [left - 2, right + 2, bottom - 2, top + 2]
+
+
+class TestDecorateComposedWidgets:
+    def test_the_indicator_and_the_label_of_a_check_button_are_decorated(self, root):
+        skin = make_skin(
+            ('button', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 1}),
+            ('check-button', None, {'background_color': BACKGROUND, 'border_color': BORDER, 'border_width': 1}),
+        )
+        button = DirectCheckButton(parent=root, text='Check', text_scale=16, relief=DGG.FLAT, boxPlacement='left')
+        left, right, bottom, top = frame_of(button.indicator)
+        assert decorate_check_button(button, UIElement('check-button'), skin) is not None
+        assert button.hascomponent('geom0')
+        assert button.indicator.hascomponent('geom1')
+        assert frame_of(button.indicator) == [left - 1, right + 1, bottom - 1, top + 1]
 
 
 class TestEntryStates:

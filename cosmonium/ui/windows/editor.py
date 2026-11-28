@@ -18,7 +18,6 @@
 #
 
 from direct.gui import DirectGuiGlobals as DGG
-from direct.gui.DirectCheckButton import DirectCheckButton
 from direct.gui.DirectFrame import DirectFrame
 from direct.gui.DirectGui import DirectEntry, DirectSlider
 from direct.gui.DirectLabel import DirectLabel
@@ -32,7 +31,8 @@ from ... import settings
 from ...parameters import UserParameter
 from ...utils import isclose
 from ..skin import UIElement
-from ..widgets.decorated_frame import ENTRY_STATES, decorate_widget
+from ..widgets.check_button import SkinnedCheckButton
+from ..widgets.decorated_frame import ENTRY_STATES, decorate_check_button, decorate_widget
 from ..widgets.option_menu import SkinnedOptionMenu
 from ..widgets.tabbed_frame import TabbedFrameContainer
 from .uiwindow import UIWindow
@@ -82,7 +82,7 @@ class ParamEditor(UIWindow):
 
     def create_bool_entry(self, frame, param):
         check_button_element = UIElement('check-button', parent=self.element)
-        btn = DirectCheckButton(
+        btn = SkinnedCheckButton(
             parent=frame,
             text_align=TextNode.A_left,
             boxPlacement="left",
@@ -98,6 +98,7 @@ class ParamEditor(UIWindow):
             **self.skin.get_style(check_button_element),
         )
         btn['indicatorValue'] = param.get_param()
+        decorate_check_button(btn, check_button_element, self.skin)
         self._bind_application_wide_shortcuts(btn)
         widget = SizerWidget(btn)
         return widget

@@ -28,6 +28,7 @@ from direct.showbase.MessengerGlobal import messenger
 from panda3d.core import NodePath
 
 from cosmonium.ui.skin import Selector, UIElement, UISkin, UISkinEntry
+from cosmonium.ui.widgets.check_button import SkinnedCheckButton
 from cosmonium.ui.widgets.glyph import bind_hover_color, center_glyph
 
 
@@ -67,6 +68,55 @@ class TestCenterGlyph:
         frame = DirectFrame(parent=NodePath('root'))
 
         assert center_glyph(frame) is False
+
+
+class TestCheckButton:
+    def make(self, **kw):
+        return SkinnedCheckButton(
+            parent=NodePath('root'),
+            boxPlacement='left',
+            indicator_frameSize=(-9, 9, -7, 7),
+            indicator_text_scale=16,
+            **kw,
+        )
+
+    def test_the_indicator_shows_one_glyph_for_each_state(self):
+        button = self.make(indicatorGlyphs=('O', 'X'))
+
+        texts = [button.indicator.component(f'text{state}').textNode.get_text() for state in range(2)]
+
+        assert texts == ['O', 'X']
+
+    def test_the_glyphs_are_centered_in_the_indicator(self):
+        button = self.make(indicatorGlyphs=('O', 'O'))
+
+        for state in range(2):
+            assert bounds_center(button.indicator, f'text{state}') == pytest.approx((0, 0), abs=1e-3)
+
+    def test_the_indicator_has_the_size_of_the_skin_whatever_its_glyphs(self):
+        button = self.make(indicatorGlyphs=('O', 'X'))
+
+        assert button.indicator['frameSize'] == (-9, 9, -7, 7)
+
+    def test_the_glyphs_follow_the_state_of_the_check_button(self):
+        button = self.make(indicatorGlyphs=('O', 'X'), indicatorValue=1)
+
+        assert button.indicator.guiItem.getState() == 1
+
+    def test_without_glyphs_the_indicator_is_the_one_of_a_check_button(self):
+        button = self.make()
+
+        texts = [button.indicator.component(f'text{state}').textNode.get_text() for state in range(2)]
+        assert texts == [' ', '*']
+
+    def test_the_command_receives_the_new_value(self):
+        values = []
+        button = self.make(indicatorGlyphs=('O', 'X'), command=values.append)
+
+        button.commandFunc(None)
+        button.commandFunc(None)
+
+        assert values == [1, 0]
 
 
 def text_skin(normal, hover):

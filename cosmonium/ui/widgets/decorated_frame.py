@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional, Tuple
 
+from direct.gui.DirectCheckButton import DirectCheckButton
 from direct.gui.DirectGuiBase import DirectGuiWidget
 from panda3d.core import NodePath
 
@@ -37,6 +38,8 @@ TRANSPARENT = (0, 0, 0, 0)
 BUTTON_STATES = (None, 'active', 'hover', 'disabled')
 # A DirectEntry has 3 visual states: with the focus, without it, and disabled
 ENTRY_STATES = ('focus', None, 'disabled')
+# The indicator of a DirectCheckButton has 2 visual states: unchecked and checked
+INDICATOR_STATES = (None, 'active')
 # A DirectFrame has a single visual state
 FRAME_STATES = (None,)
 
@@ -344,3 +347,23 @@ def decorate_widget(
         return None
     decoration.attach(track)
     return decoration
+
+
+def decorate_check_button(button: DirectCheckButton, element: UIElement, skin: UISkin) -> Optional[WidgetDecoration]:
+    """
+    Draw the border and rounded corners of a check button and of its indicator.
+
+    Args:
+        button: The check button to decorate
+        element: The skin element of the check button
+        skin: The skin of the ui
+
+    Returns:
+        The decoration of the check button, or None when the skin defines nothing to decorate it with
+    """
+    # Same element as the one used by the skin to style the indicator
+    indicator_element = UIElement(parent=element, type_='button', class_='indicator')
+    if decorate_widget(button.indicator, indicator_element, skin, INDICATOR_STATES) is not None:
+        # The button reserves the room of its indicator
+        button.resetFrameSize()
+    return decorate_widget(button, element, skin, BUTTON_STATES)

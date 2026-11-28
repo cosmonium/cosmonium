@@ -223,10 +223,22 @@
   background-color: var(accent)
   text-color: var(text-on-accent)
 
+# Check box: an empty box when unchecked and a filled one with a check mark when checked
 - element: button
-  class: inc-button
-  background-color: var(bg-inset)
+  class: indicator
+  background-color: var(transparent)
   text-color: var(text-secondary)
+  font-family: Material Design Icons
+  font-size: 22px
+  width: 18px
+  height: 18px
+  content: "\U000F0131" # mdi-checkbox-blank-outline
+
+- element: button
+  class: indicator
+  state: active
+  text-color: var(accent)
+  content: "\U000F0132" # mdi-checkbox-marked
 
 - element: button
   class: dec-button
@@ -252,11 +264,7 @@
   text-color: var(text-primary)
 
 - element: check-button
-  background-color: var(bg-inset)
-
-- element: check-button
-  state: active
-  background-color: var(accent)
+  background-color: var(transparent)
 
 - element: slider
   text-color: var(bg-inset)
