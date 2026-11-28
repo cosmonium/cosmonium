@@ -30,6 +30,7 @@ from panda3d.core import LColor
 
 from .. import settings
 from ..fonts import Font, fontsManager
+from .widgets.rounded_geom import rounded_frame_options
 
 logger = logging.getLogger("ui")
 
@@ -377,6 +378,37 @@ class UISkinEntry:
         if self.content is not None:
             parameters[key] = self.content
 
+    def get_rounded_frame_style(self, element: UIElement, skin: UISkin, colors: list, prefix: str = '') -> dict:
+        """
+        Build the DirectGUI parameters of the frame of a widget, rounded when the skin gives it a `border-radius`,
+        or beveled when it only gives it a `border-width`.
+
+        Note: The widget must be drawn with transparency when it is rounded.
+
+        Args:
+            element: The element the style has been collected for
+            skin: The skin the style comes from
+            colors: The background color of each visual state of the widget
+            prefix: Prefix of the parameters, to set the frame of a component of the widget
+
+        Returns:
+            The DirectGUI parameters of the frame
+        """
+        radius = self.get_length('border_radius', element, skin)
+        border_width = self.get_length('border_width', element, skin)
+        if radius:
+            parameters = rounded_frame_options(radius, colors)
+        elif border_width:
+            # A square frame with a border has the classic beveled look
+            parameters = {
+                'relief': DGG.RAISED,
+                'borderWidth': (border_width, border_width),
+                'frameColor': colors if len(colors) > 1 else colors[0],
+            }
+        else:
+            parameters = {'relief': DGG.FLAT, 'frameColor': colors if len(colors) > 1 else colors[0]}
+        return {(prefix + key): value for (key, value) in parameters.items()}
+
     def get_font_parameters(self, element, skin, prefix=None, skip_scale=False, scale3=False, ui_scale=None):
         font_family = self.font_family
         font_style = Font.STYLE_NORMAL
@@ -596,24 +628,45 @@ class UISkinEntry:
             self.add_text_align(parameters)
             self.add_text_align(parameters, 'item_text_align')
         elif dgui_type == 'scroll-bar':
-            # The thumb and the increment/decrement buttons are plain color swatches with no label,
-            # so they never get a 'text' option and must not be given per-state text colors.
-            parameters = {'frameColor': self.background_color}
+            parameters = self.get_rounded_frame_style(element, skin, [self.background_color])
             thumb = UIElement(parent=element, type_='button', class_='thumb')
-            parameters.update(skin.get_style(thumb, prefix='thumb_', has_text=False))
-            inc_button = UIElement(parent=element, type_='button', class_='inc-button')
-            parameters.update(skin.get_style(inc_button, prefix='incButton_', has_text=False))
-            dec_button = UIElement(parent=element, type_='button', class_='dec-button')
-            parameters.update(skin.get_style(dec_button, prefix='decButton_', has_text=False))
+            thumb_style = skin.get(thumb)
+            colors = thumb_style.resolve_button_color(thumb, skin, 'background_color')
+            parameters.update(thumb_style.get_rounded_frame_style(thumb, skin, colors, prefix='thumb_'))
+            for name, class_ in (('incButton', 'inc-button'), ('decButton', 'dec-button')):
+                button = UIElement(parent=element, type_='button', class_=class_)
+                button_style = skin.get(button)
+                has_content = button_style.content is not None
+                parameters.update(
+                    skin.get_style(button, prefix=f'{name}_', has_text=has_content, skip_font=not has_content)
+                )
+                if has_content:
+                    # A button with a border has the classic beveled look, any other is flat
+                    border_width = button_style.get_length('border_width', button, skin)
+                    parameters.update(
+                        {
+                            f'{name}_relief': DGG.RAISED if border_width else DGG.FLAT,
+                            f'{name}_borderWidth': (border_width, border_width),
+                            f'{name}_pressEffect': 0,
+                        }
+                    )
         elif dgui_type == 'scrolled-frame':
+            width = self.width(element, skin) if self.width is not None else font_size
             parameters = {
                 'frameColor': self.background_color,
-                'scrollBarWidth': self.width(element, skin) if self.width is not None else font_size,
+                'scrollBarWidth': width,
             }
-            horizontal_scroll = UIElement(parent=element, type_='scroll-bar', class_='horizontal-scroll')
-            parameters.update(skin.get_style(horizontal_scroll, prefix='horizontalScroll_'))
-            vertical_scroll = UIElement(parent=element, type_='scroll-bar', class_='vertical-scroll')
-            parameters.update(skin.get_style(vertical_scroll, prefix='verticalScroll_'))
+            for bar_prefix, class_ in (
+                ('horizontalScroll_', 'horizontal-scroll'),
+                ('verticalScroll_', 'vertical-scroll'),
+            ):
+                bar = UIElement(parent=element, type_='scroll-bar', class_=class_)
+                parameters.update(skin.get_style(bar, prefix=bar_prefix))
+                # The buttons of a scroll bar are squares as wide as the bar, when they have a glyph to show
+                for name, button_class in (('incButton', 'inc-button'), ('decButton', 'dec-button')):
+                    button = UIElement(parent=bar, type_='button', class_=button_class)
+                    if skin.get(button).content is not None:
+                        parameters[f'{bar_prefix}{name}_frameSize'] = (-width / 2, width / 2, -width / 2, width / 2)
         elif dgui_type == 'sizer':
             # A sizer has two sets of layout parameters: the ones of the sizer itself, and the ones
             # of the cell holding an object added to it. `usage` selects which of the two is built.

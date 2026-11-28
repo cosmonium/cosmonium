@@ -1061,3 +1061,165 @@ class TestSpinBoxStyle:
         assert 'incButton_text' not in params
         assert 'incButton_frameSize' not in params
         assert 'incButton_text0_fg' not in params
+
+
+TRACK = (0.1, 0.1, 0.1, 1)
+THUMB = (0.5, 0.5, 0.5, 1)
+THUMB_HOVER = (0.7, 0.7, 0.7, 1)
+GLYPH = (0.9, 0.9, 0.9, 1)
+
+
+def _scroll_bar_skin(radius=5, with_content=True):
+    """A skin for a scroll bar with buttons with content."""
+    skin = UISkin()
+    skin.add_entry(
+        make_entry(
+            Selector('scroll-bar', None, None, None),
+            background_color=TRACK,
+            border_radius=_fixed(radius),
+            font_size=_fixed(12),
+        )
+    )
+    skin.add_entry(
+        make_entry(
+            Selector('button', None, 'thumb', None),
+            background_color=THUMB,
+            border_radius=_fixed(radius),
+            font_size=_fixed(12),
+        )
+    )
+    skin.add_entry(make_entry(Selector('button', 'hover', 'thumb', None), background_color=THUMB_HOVER))
+    skin.add_entry(make_entry(Selector('scrolled-frame', None, None, None), width=_fixed(14), font_size=_fixed(12)))
+    if with_content:
+        for class_, orientation, content in (
+            ('dec-button', 'vertical-scroll', 'up'),
+            ('inc-button', 'vertical-scroll', 'down'),
+            ('dec-button', 'horizontal-scroll', 'left'),
+            ('inc-button', 'horizontal-scroll', 'right'),
+        ):
+            skin.add_entry(
+                make_entry(
+                    ParentSelector(Selector(None, None, orientation, None), Selector('button', None, class_, None)),
+                    content=content,
+                    text_color=GLYPH,
+                    font_size=_fixed(16),
+                )
+            )
+    return skin
+
+
+class TestScrollBarStyle:
+    def test_a_scroll_bar_without_radius_is_flat(self):
+        params = _scroll_bar_skin(radius=0).get_style(UIElement(type_='scroll-bar'))
+
+        assert params['relief'] == DGG.FLAT
+        assert params['frameColor'] == TRACK
+        assert params['thumb_relief'] == DGG.FLAT
+        assert params['thumb_frameColor'] == [THUMB, THUMB, THUMB_HOVER, THUMB]
+        assert 'frameTexture' not in params
+
+    def test_a_rounded_scroll_bar_is_a_textured_frame(self):
+        params = _scroll_bar_skin().get_style(UIElement(type_='scroll-bar'))
+
+        assert params['relief'] == DGG.TEXTUREBORDER
+        assert params['borderWidth'] == (5, 5)
+        assert params['borderUvWidth'] == (0.5, 0.5)
+        assert params['frameColor'] == (1, 1, 1, 1)
+
+    def test_the_thumb_has_a_texture_for_each_of_its_states(self):
+        params = _scroll_bar_skin().get_style(UIElement(type_='scroll-bar'))
+
+        textures = params['thumb_frameTexture']
+        assert len(textures) == 4
+        # The ready, pressed and disabled states look the same, the hovered one does not
+        assert textures[0] == textures[1] == textures[3]
+        assert textures[2] != textures[0]
+        assert params['thumb_relief'] == DGG.TEXTUREBORDER
+
+    def test_the_buttons_are_glyphs_with_a_color_for_each_state(self):
+        bar = UIElement(type_='scroll-bar', class_='vertical-scroll')
+
+        params = _scroll_bar_skin().get_style(bar)
+
+        assert params['incButton_text'] == 'down'
+        assert params['decButton_text'] == 'up'
+        assert params['incButton_text0_fg'] == GLYPH
+        assert params['incButton_relief'] == DGG.FLAT
+
+    def test_the_glyphs_of_the_buttons_follow_the_orientation(self):
+        horizontal = UIElement(type_='scroll-bar', class_='horizontal-scroll')
+
+        params = _scroll_bar_skin().get_style(horizontal)
+
+        assert (params['decButton_text'], params['incButton_text']) == ('left', 'right')
+
+    def test_a_flat_scroll_bar_is_beveled_when_its_thumb_has_a_border(self):
+        skin = _scroll_bar_skin(radius=0)
+        skin.add_entry(make_entry(Selector('button', None, 'thumb', None), border_width=_fixed(2)))
+
+        params = skin.get_style(UIElement(type_='scroll-bar'))
+
+        assert params['thumb_relief'] == DGG.RAISED
+        assert params['thumb_borderWidth'] == (2, 2)
+        assert params['thumb_frameColor'] == [THUMB, THUMB, THUMB_HOVER, THUMB]
+
+    def test_a_rounded_thumb_ignores_its_border(self):
+        skin = _scroll_bar_skin()
+        skin.add_entry(make_entry(Selector('button', None, 'thumb', None), border_width=_fixed(2)))
+
+        params = skin.get_style(UIElement(type_='scroll-bar'))
+
+        assert params['thumb_relief'] == DGG.TEXTUREBORDER
+
+    def test_the_buttons_with_a_glyph_are_beveled_when_they_have_a_border(self):
+        skin = _scroll_bar_skin(radius=0)
+        skin.add_entry(make_entry(Selector('button', None, 'inc-button', None), border_width=_fixed(2)))
+        bar = UIElement(type_='scroll-bar', class_='vertical-scroll')
+
+        params = skin.get_style(bar)
+
+        assert params['incButton_relief'] == DGG.RAISED
+        assert params['incButton_borderWidth'] == (2, 2)
+        # The other button has no border
+        assert params['decButton_relief'] == DGG.FLAT
+        assert params['decButton_borderWidth'] == (0, 0)
+
+    def test_the_buttons_are_left_alone_without_content(self):
+        params = _scroll_bar_skin(with_content=False).get_style(UIElement(type_='scroll-bar'))
+
+        assert 'incButton_text' not in params
+        assert 'incButton_relief' not in params
+        assert 'incButton_text0_fg' not in params
+
+
+class TestScrolledFrameStyle:
+    def test_the_width_of_the_scroll_bars_is_the_width_of_the_scrolled_frame(self):
+        params = _scroll_bar_skin().get_style(UIElement(type_='scrolled-frame'))
+
+        assert params['scrollBarWidth'] == 14
+
+    def test_the_buttons_with_a_glyph_are_squares_as_wide_as_the_scroll_bar(self):
+        params = _scroll_bar_skin().get_style(UIElement(type_='scrolled-frame'))
+
+        for bar in ('horizontalScroll_', 'verticalScroll_'):
+            for button in ('incButton', 'decButton'):
+                assert params[f'{bar}{button}_frameSize'] == (-7, 7, -7, 7)
+
+    def test_the_buttons_without_glyph_keep_their_size(self):
+        params = _scroll_bar_skin(with_content=False).get_style(UIElement(type_='scrolled-frame'))
+
+        assert not [key for key in params if key.endswith('Button_frameSize')]
+
+    def test_each_scroll_bar_gets_the_glyphs_of_its_orientation(self):
+        params = _scroll_bar_skin().get_style(UIElement(type_='scrolled-frame'))
+
+        assert params['verticalScroll_decButton_text'] == 'up'
+        assert params['horizontalScroll_decButton_text'] == 'left'
+
+    def test_the_scroll_bars_are_prefixed_once(self):
+        """The prefix of the scrolled frame must not leak into the one of its scroll bars."""
+        params = _scroll_bar_skin().get_style(UIElement(type_='scrolled-frame'))
+
+        assert 'scrollBarWidth' in params
+        assert not [key for key in params if key.count('Scroll_') > 1]
+        assert [key for key in params if key.startswith(('horizontalScroll_', 'verticalScroll_'))]

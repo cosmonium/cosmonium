@@ -34,6 +34,7 @@ from ..skin import UIElement
 from ..widgets.check_button import SkinnedCheckButton
 from ..widgets.decorated_frame import ENTRY_STATES, decorate_check_button, decorate_widget
 from ..widgets.option_menu import SkinnedOptionMenu
+from ..widgets.scrolled_frame import SkinnedScrolledFrame
 from ..widgets.slider import SkinnedSlider
 from ..widgets.spin_box import SkinnedSpinBox
 from ..widgets.tabbed_frame import TabbedFrameContainer
@@ -271,6 +272,7 @@ class ParamEditor(UIWindow):
         tabbed_frame_element = UIElement('tabbed-frame', class_='editor')
         tabbed_frame = TabbedFrame(
             frameSize=(0, self.width * settings.ui_scale, -self.height * settings.ui_scale, 0),
+            scrollFrameConstructor=SkinnedScrolledFrame,
             **self.skin.get_style(tabbed_frame_element),
             tab_frameSize=(0, 7, 0, 2),
             tab_text_align=TextNode.ALeft,

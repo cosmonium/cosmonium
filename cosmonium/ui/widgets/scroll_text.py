@@ -19,12 +19,12 @@
 
 
 from direct.gui.DirectGui import DGG
-from direct.gui.DirectScrolledFrame import DirectScrolledFrame
 from direct.gui.OnscreenText import OnscreenText
 from panda3d.core import TextNode
 
 from ..skin import UIElement
 from .direct_widget_container import DirectWidgetContainer
+from .scrolled_frame import SkinnedScrolledFrame
 
 
 class ScrollText(DirectWidgetContainer):
@@ -34,12 +34,10 @@ class ScrollText(DirectWidgetContainer):
         self.skin = parent.skin
 
         scrolled_frame_element = UIElement('scrolled-frame', class_='scroll-text')
-        self.frame = DirectScrolledFrame(
+        self.frame = SkinnedScrolledFrame(
             state=DGG.DISABLED,
             frameSize=frameSize,
             relief=DGG.FLAT,
-            horizontalScroll_relief=DGG.FLAT,
-            verticalScroll_relief=DGG.FLAT,
             **self.skin.get_style(scrolled_frame_element),
         )
         text_element = UIElement('onscreen-text', parent=scrolled_frame_element)

@@ -155,3 +155,46 @@
   class: info-section-label
   font-size: 1.17em
   font-weight: bold
+
+- element: scroll-bar
+  background-color: var(bg-panel)
+
+- element: button
+  class: thumb
+  border-width: 2px
+
+- element: button
+  class: dec-button
+  parent:
+    class: vertical-scroll
+  border-width: 2px
+  font-family: Material Design Icons
+  font-size: 16px
+  content: "\U000F0360" # mdi-menu-up
+
+- element: button
+  class: inc-button
+  parent:
+    class: vertical-scroll
+  border-width: 2px
+  font-family: Material Design Icons
+  font-size: 16px
+  content: "\U000F035D" # mdi-menu-down
+
+- element: button
+  class: dec-button
+  parent:
+    class: horizontal-scroll
+  border-width: 2px
+  font-family: Material Design Icons
+  font-size: 16px
+  content: "\U000F035E" # mdi-menu-left
+
+- element: button
+  class: inc-button
+  parent:
+    class: horizontal-scroll
+  border-width: 2px
+  font-family: Material Design Icons
+  font-size: 16px
+  content: "\U000F035F" # mdi-menu-right

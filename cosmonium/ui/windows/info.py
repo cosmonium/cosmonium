@@ -19,7 +19,6 @@
 
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectLabel import DirectLabel
-from direct.gui.DirectScrolledFrame import DirectScrolledFrame
 from directguilayout.gui import Sizer
 from directguilayout.gui import Widget as SizerWidget
 from panda3d.core import TextNode
@@ -31,6 +30,7 @@ from ..object_info import ObjectInfo
 from ..skin import UIElement
 from ..widgets.decorated_frame import decorate_widget
 from ..widgets.direct_widget_container import DirectWidgetContainer
+from ..widgets.scrolled_frame import SkinnedScrolledFrame
 from .uiwindow import UIWindow
 
 
@@ -51,10 +51,8 @@ class InfoWindow(UIWindow):
         hsizer = Sizer("horizontal", prim_limit=2, **self.skin.get_style(hsizer_element))
         sizer.add(hsizer, alignments=("min", "expand"), **self.skin.get_style(hsizer_element, usage='cell'))
         self.layout = DirectWidgetContainer(
-            DirectScrolledFrame(
+            SkinnedScrolledFrame(
                 state=DGG.NORMAL,
-                horizontalScroll_relief=DGG.FLAT,
-                verticalScroll_relief=DGG.FLAT,
                 **self.skin.get_style(self.element),
             )
         )

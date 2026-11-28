@@ -28,6 +28,7 @@ This directory contains unit tests covering the widgets decorated by the skin (b
 - **widgets/test_glyph_widgets.py**: Unit tests for the glyph helpers (centering, hover color).
 - **widgets/test_option_menu.py**: Unit tests for the option menu: rounded button, drop-down list kept inside the screen and highlight.
 - **widgets/test_rounded_geom.py**: Unit tests for the rounded rectangles drawn behind the widgets.
+- **widgets/test_scrolled_frame.py**: Unit tests for the scrolled frame, whose scroll bars are rounded and have glyph buttons.
 - **widgets/test_slider.py**: Unit tests for the slider: track, fill and thumb, and how they follow a layout.
 
 

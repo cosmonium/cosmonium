@@ -21,9 +21,10 @@
 """Unit tests for the rounded rectangles drawn behind the skinned widgets."""
 
 import pytest
+from direct.gui import DirectGuiGlobals as DGG
 from panda3d.core import GeomVertexReader
 
-from cosmonium.ui.widgets.rounded_geom import rounded_geom
+from cosmonium.ui.widgets.rounded_geom import rounded_frame_options, rounded_geom
 
 
 def vertex_xs(node):
@@ -96,3 +97,45 @@ class TestRoundedGeom:
         no_border = rounded_geom((40, 10), 3, (0, 0, 1, 1), border_width=0, border_color=(1, 0, 0, 1))
 
         assert plain.find_all_textures()[0] == no_border.find_all_textures()[0]
+
+
+class TestRoundedFrameOptions:
+    def test_the_frame_is_a_texture_stretched_between_its_corners(self):
+        options = rounded_frame_options(5, [(1, 0, 0, 1)])
+
+        assert options['relief'] == DGG.TEXTUREBORDER
+        assert options['borderWidth'] == (5, 5)
+        assert options['borderUvWidth'] == (0.5, 0.5)
+
+    def test_the_colors_are_the_ones_of_the_textures(self):
+        options = rounded_frame_options(5, [(1, 0, 0, 1)])
+
+        assert options['frameColor'] == (1, 1, 1, 1)
+
+    def test_a_widget_with_a_single_state_has_a_single_texture(self):
+        options = rounded_frame_options(5, [(1, 0, 0, 1)])
+
+        assert not isinstance(options['frameTexture'], list)
+
+    def test_every_state_has_the_texture_of_its_color(self):
+        red, green = (1, 0, 0, 1), (0, 1, 0, 1)
+
+        options = rounded_frame_options(5, [red, green, red, green])
+
+        textures = options['frameTexture']
+        assert len(textures) == 4
+        assert textures[0] == textures[2]
+        assert textures[1] == textures[3]
+        assert textures[0] != textures[1]
+
+    def test_the_textures_are_shared_with_the_geometries_of_the_same_look(self):
+        options = rounded_frame_options(3, [(1, 0, 0, 1)])
+        node = rounded_geom((40, 10), 3, (1, 0, 0, 1))
+
+        assert options['frameTexture'] == node.find_all_textures()[0]
+
+    def test_the_border_cannot_be_wider_than_the_corners(self):
+        options = rounded_frame_options(3, [(1, 0, 0, 1)], border_width=10, border_color=(1, 1, 1, 1))
+        clamped = rounded_frame_options(3, [(1, 0, 0, 1)], border_width=3, border_color=(1, 1, 1, 1))
+
+        assert options['frameTexture'] == clamped['frameTexture']

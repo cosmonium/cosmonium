@@ -213,15 +213,22 @@
   state: disabled
   text-color: var(text-disabled)
 
+# Thumb of the scroll bars: discreet until it is hovered or dragged
 - element: button
   class: thumb
-  background-color: var(accent-bright)
-  border-color: var(accent-bright)
+  background-color: var(text-disabled)
+  border-color: var(text-disabled)
+  border-radius: 5px
 
 - element: button
-  class: indicator
+  class: thumb
+  state: hover
+  background-color: var(text-muted)
+
+- element: button
+  class: thumb
+  state: active
   background-color: var(accent)
-  text-color: var(text-on-accent)
 
 # Check box: an empty box when unchecked and a filled one with a check mark when checked
 - element: button
@@ -342,11 +349,38 @@
     element: slider
   text-color: var(accent-bright)
 
+# Scroll bars: a rounded track and thumb, with a chevron at each end.
 - element: scroll-bar
   background-color: var(bg-inset)
+  border-radius: 5px
 
 - element: scrolled-frame
   background-color: var(transparent)
+  width: 14px
+
+- element: button
+  class: dec-button
+  parent:
+    class: vertical-scroll
+  content: "\U000F0143" # mdi-chevron-up
+
+- element: button
+  class: inc-button
+  parent:
+    class: vertical-scroll
+  content: "\U000F0140" # mdi-chevron-down
+
+- element: button
+  class: dec-button
+  parent:
+    class: horizontal-scroll
+  content: "\U000F0141" # mdi-chevron-left
+
+- element: button
+  class: inc-button
+  parent:
+    class: horizontal-scroll
+  content: "\U000F0142" # mdi-chevron-right
 
 - element: spin-box
   background-color: var(bg-inset)

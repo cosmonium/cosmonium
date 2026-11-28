@@ -23,8 +23,9 @@ from __future__ import annotations
 
 from functools import lru_cache
 from math import cos, radians
-from typing import Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
+from direct.gui import DirectGuiGlobals as DGG
 from panda3d.core import NodePath, Texture, TransparencyAttrib
 
 from ...geometry.geometry import FrameGeom
@@ -169,3 +170,58 @@ def rounded_geom(
         The geometry of the rounded rectangle
     """
     return frame_geom(size, color, max(radius, 1.0), border_width, border_color, scale, origin)
+
+
+def rounded_frame_options(
+    radius: float,
+    colors: Sequence[Color],
+    border_width: float = 0.0,
+    border_color: Optional[Color] = None,
+) -> Dict[str, Any]:
+    """
+    Build the DirectGui options drawing the frame of a widget as a rounded rectangle, whatever its size.
+
+    Unlike `rounded_geom`, the frame configured is a geometry Panda3D manages itself.
+    Panda3D stretches the 9 slices texture between the corners of the texture, every time the frame is resized.
+    It is meant for the widgets whose size is not set by the code drawing them, but dynamically updated.
+
+    Note: The widget must be drawn with transparency.
+
+    Args:
+        radius: The radius of the corners, in the units of the widget (pixels when it is not scaled)
+        colors: The color of every visual state of the widget, a single color for a widget with only one
+        border_width: The width of the border, in the same units, or 0 for no border
+        border_color: The color of the border, ignored without border
+
+    Returns:
+        The DirectGui options to set on the widget
+    """
+    border_width = min(border_width, radius) if border_color is not None else 0.0
+    textures = [
+        corner_texture(
+            round(radius, 2),
+            round(border_width, 2),
+            _color_key(border_color if border_width else color),
+            _color_key(color),
+        )
+        for color in colors
+    ]
+    return {
+        'relief': DGG.TEXTUREBORDER,
+        'frameTexture': textures if len(textures) > 1 else textures[0],
+        # The colors are the ones of the textures
+        'frameColor': (1, 1, 1, 1),
+        'borderWidth': (radius, radius),
+        # The corners are the quarters of the texture
+        'borderUvWidth': (0.5, 0.5),
+    }
+
+
+def enable_frame_alpha(widget: NodePath) -> None:
+    """
+    Blend the frame of a widget with the transparent pixels of its texture.
+
+    Args:
+        widget: The widget, and its components, drawn by `rounded_frame_options`
+    """
+    widget.set_transparency(TransparencyAttrib.M_alpha)
