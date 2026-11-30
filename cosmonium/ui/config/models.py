@@ -463,7 +463,7 @@ class SkinEntryConfig(ConfigBase):
         None, description="Space reserved around the element"
     )
     padding: Optional[Union[LengthValue, List[LengthValue]]] = Field(
-        None, description="Space between the border of the element and its content, only applicable to layout elements"
+        None, description="Space between the border of the element and its content"
     )
     gap: Optional[Union[LengthValue, List[LengthValue]]] = Field(
         None, description="Space between the children of the element, only applicable to layout elements"
