@@ -205,9 +205,10 @@
   text-color: var(text-primary)
 
 - element: button
-  state: active
+  state: checked
   background-color: var(accent)
   text-color: var(text-on-accent)
+  border-radius: 4px
 
 - element: button
   state: disabled
