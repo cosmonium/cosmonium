@@ -225,7 +225,11 @@ class TipsOverlay:
         height = -y + bottom
         self.panel_size = (width, height)
         self.decoration.apply(self.frame, self.panel_size)
-        self.close_frame.setPos(width - right / 2, 0, -top / 2)
+        # Inset the close button so that its whole frame lies inside the border
+        close_size = self.close_frame['frameSize']
+        half_width = (close_size[1] - close_size[0]) / 2
+        half_height = (close_size[3] - close_size[2]) / 2
+        self.close_frame.setPos(width - right / 2 - half_width, 0, -top / 2 - half_height)
 
     def _position(self) -> None:
         width, height = self.panel_size
