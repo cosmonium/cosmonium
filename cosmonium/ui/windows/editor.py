@@ -25,7 +25,6 @@ from directguilayout.gui import Sizer
 from directguilayout.gui import Widget as SizerWidget
 from directspinbox.DirectSpinBox import WHEELDOWN, WHEELUP
 from panda3d.core import TextNode
-from tabbedframe.TabbedFrame import TabbedFrame
 
 from ... import settings
 from ...parameters import UserParameter
@@ -34,10 +33,9 @@ from ..skin import UIElement
 from ..widgets.check_button import SkinnedCheckButton
 from ..widgets.decorated_frame import ENTRY_STATES, decorate_check_button, decorate_widget
 from ..widgets.option_menu import SkinnedOptionMenu
-from ..widgets.scrolled_frame import SkinnedScrolledFrame
 from ..widgets.slider import SkinnedSlider
 from ..widgets.spin_box import SkinnedSpinBox
-from ..widgets.tabbed_frame import TabbedFrameContainer
+from ..widgets.tabbed_frame import SkinnedTabbedFrame, TabbedFrameContainer
 from .uiwindow import UIWindow
 
 
@@ -270,13 +268,10 @@ class ParamEditor(UIWindow):
     def create_layout(self, *args, **kwargs):
         group = self.make_entries(*args, **kwargs)
         tabbed_frame_element = UIElement('tabbed-frame', class_='editor')
-        tabbed_frame = TabbedFrame(
+        tabbed_frame = SkinnedTabbedFrame(
+            element=tabbed_frame_element,
+            skin=self.skin,
             frameSize=(0, self.width * settings.ui_scale, -self.height * settings.ui_scale, 0),
-            scrollFrameConstructor=SkinnedScrolledFrame,
-            **self.skin.get_style(tabbed_frame_element),
-            tab_frameSize=(0, 7, 0, 2),
-            tab_text_align=TextNode.ALeft,
-            tab_text_pos=(0.2, 0.6),
         )
         self.layout = TabbedFrameContainer(tabbed_frame)
         for section in group.parameters:
@@ -288,14 +283,7 @@ class ParamEditor(UIWindow):
             size = sizer.min_size
             frame['frameSize'] = (0, size[0], -size[1], 0)
             tabbed_frame.addPage(frame, section.name)
-        self.button_background = DirectFrame(
-            parent=tabbed_frame,
-            state=DGG.NORMAL,
-            **self.skin.get_style(self.element),
-            sortOrder=tabbed_frame['sortOrder'] - 1,
-        )
         self.element = None
-        self.button_background['frameSize'] = [0, self.width * settings.ui_scale, 0, self.layout.height_offset]
         title = "Editor - " + group.name
         self.window = self.create_window_frame(title)
         self.window.register_scroller(self.layout.frame.viewingArea)

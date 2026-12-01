@@ -1,7 +1,7 @@
 - variables:
     # Backgrounds
     bg-base: "#B2B2B2" # base application background
-    bg-surface: "#CCCCCC" # light gray surface: buttons, tabbed-frame states
+    bg-surface: "#CCCCCC" # light gray surface: buttons, selected tabs
     bg-panel: "#7F7F7F" # title bar / close button background
     bg-menu: [0.9, 0.9, 0.9, 0.9]
     bg-menu-hover: [0.3, 0.3, 0.3, 1]
@@ -118,16 +118,39 @@
   background-color: var(bg-base)
   text-color: var(text-primary)
 
-- element: tabbed-frame
-  state: selected
-  background-color: var(bg-surface)
+- element: frame
+  class: tab-bar
+  parent:
+    element: tabbed-frame
+  background-color: var(bg-base)
 
-- element: tabbed-frame
+- element: button
+  class: tab
+  parent:
+    element: tabbed-frame
+  background-color: var(bg-base)
+  border-width: 1px
+  padding: 3px 10px
+
+- element: button
+  class: tab
   state: hover
+  parent:
+    element: tabbed-frame
   background-color: var(bg-surface)
 
-- element: tabbed-frame
+- element: button
+  class: tab
   state: active
+  parent:
+    element: tabbed-frame
+  background-color: var(bg-surface)
+
+- element: button
+  class: tab
+  state: selected
+  parent:
+    element: tabbed-frame
   background-color: var(bg-surface)
 
 - element: label

@@ -448,20 +448,70 @@
   background-color: var(accent)
   text-color: var(text-on-accent)
 
+# Tabbed frame: the tabs are rounded buttons in a rounded bar. The tab of the page shown is lit with the accent color.
 - element: tabbed-frame
+  background-color: var(transparent)
+
+- element: frame
+  class: tab-bar
+  parent:
+    element: tabbed-frame
+  background-color: var(bg-inset)
+  border-radius: 6px
+  padding: 3px
+  gap: 2px
+  # The space between the bar and the page
+  margin: 0px 0px 6px 0px
+
+- element: button
+  class: tab
+  parent:
+    element: tabbed-frame
+  background-color: var(transparent)
+  text-color: var(text-secondary)
+  border-radius: 4px
+  padding: 4px 12px
+
+- element: button
+  class: tab
+  state: hover
+  parent:
+    element: tabbed-frame
+  background-color: var(bg-hover)
   text-color: var(text-primary)
 
-- element: tabbed-frame
-  state: selected
-  background-color: var(accent-wash)
-
-- element: tabbed-frame
-  state: hover
-  background-color: var(bg-hover)
-
-- element: tabbed-frame
+- element: button
+  class: tab
   state: active
+  parent:
+    element: tabbed-frame
+  background-color: var(bg-hover)
+  text-color: var(text-primary)
+
+- element: button
+  class: tab
+  state: disabled
+  parent:
+    element: tabbed-frame
+  text-color: var(text-disabled)
+
+# Declared after the hover and active states, so that the tab of the page shown keeps its look under the mouse
+- element: button
+  class: tab
+  state: selected
+  parent:
+    element: tabbed-frame
   background-color: var(accent)
+  text-color: var(text-on-accent)
+
+- element: frame
+  class: editor-canvas
+  background-color: var(transparent)
+
+- element: label
+  parent:
+    class: editor-canvas
+  background-color: var(transparent)
 
 # Editor windows
 

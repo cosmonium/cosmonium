@@ -26,7 +26,6 @@ from dataclasses import dataclass
 from typing import Callable, FrozenSet, Iterable, Optional, Tuple, Union
 
 from direct.gui import DirectGuiGlobals as DGG
-from panda3d.core import LColor
 
 from .. import settings
 from ..fonts import Font, fontsManager
@@ -753,23 +752,10 @@ class UISkinEntry:
                 parameters['fill_frameColor'] = fill_style.background_color
                 parameters['fillRadius'] = fill_style.get_length('border_radius', fill, skin)
         elif dgui_type == 'tabbed-frame':
-            # A tab style with no state is its "unselected" look, overridden by
-            # `selected` for the current tab and `disabled` for the inactive tab,
-            # mirroring plain button  style.
-            hover = skin.get(element, 'hover')
-            active = skin.get(element, 'active')
-            disabled = skin.get(element, 'disabled')
-            selected = skin.get(element, 'selected')
+            # Only the body of the tabbed frame and its scrolled frame are set here: the tabs and the tab bar are
+            # styled and decorated by `SkinnedTabbedFrame`.
             parameters = {
                 'frameColor': self.background_color,
-                #'scroll_frameColor': self.background_color,
-                'tabSelectedColor': selected.background_color,
-                'tabUnselectedColor': self.background_color,
-                'tabInactiveColor': disabled.background_color,
-                'tabRolloverOffsetColor': LColor(hover.background_color.xyz - self.background_color.xyz, 0.0),
-                'tabClickOffsetColor': LColor(active.background_color.xyz - self.background_color.xyz, 0.0),
-                'tab_scale': (font_size, 1, font_size),
-                'tab_text_fg': self.text_color,
             }
             scrolled_frame = UIElement(parent=element, type_='scrolled-frame')
             parameters.update(skin.get_style(scrolled_frame, prefix='scroll_', skip_font=True))

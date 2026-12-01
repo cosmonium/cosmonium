@@ -19,9 +19,9 @@
 #
 
 """
-Demo of the widgets of the user interface, drawn with the skin of the given UI configuration.
+Demo of the widgets of the user int²erface, drawn with the skin of the given UI configuration.
 
-This demo shows the sliders, spin boxes, check boxes, option menus, entries and scroll bars.
+This demo shows the sliders, spin boxes, check boxes, option menus, entries, scroll bars and tabbed frames.
 
 It can be launched as an interactive demo, or take an screenshot of the widgets drawn with
 the skin of the given UI configuration.
@@ -45,7 +45,7 @@ sys.path.insert(1, os.path.join(ROOT, 'third-party'))
 DEFAULT_SKIN = os.path.join(ROOT, 'config', 'ui', 'default', 'skin.yaml')
 # Size of the demo, before the scale of the UI is applied
 WIDTH = 720
-HEIGHT = 520
+HEIGHT = 600
 
 
 def parse_arguments():
@@ -95,7 +95,9 @@ class Demo:
         self.base = base
         self.skin = skin
         self.scale = scale
-        self.parent = UIElement('tabbed-frame', class_='editor')
+        self.tabbed_frame = UIElement('tabbed-frame', class_='editor')
+        # The widgets of the editors are on the page of a tabbed frame
+        self.parent = UIElement('frame', class_='editor-canvas', parent=self.tabbed_frame)
         self.row = 0
         self.option_menu = None
         self.create_background()
@@ -105,8 +107,20 @@ class Demo:
 
         from cosmonium.ui.skin import UIElement
 
-        style = self.skin.get_style(UIElement('frame', class_='editor-canvas', parent=self.parent))
-        DirectFrame(parent=self.base.pixel2d, frameSize=(0, WIDTH * self.scale, -HEIGHT * self.scale, 0), **style)
+        # The editors are drawn on the background of their window, their pages may be transparent, and the
+        # windows are translucent over the simulation
+        self.base.set_background_color(0, 0, 0, 1)
+        window = self.skin.get(UIElement('borders', class_='border'))
+        DirectFrame(
+            parent=self.base.pixel2d,
+            frameSize=(0, WIDTH * self.scale, -HEIGHT * self.scale, 0),
+            frameColor=window.background_color,
+        )
+        DirectFrame(
+            parent=self.base.pixel2d,
+            frameSize=(0, WIDTH * self.scale, -HEIGHT * self.scale, 0),
+            **self.skin.get_style(self.parent),
+        )
 
     def next_row(self, label, height=32):
         """Add the label of a new row and return the position of its widget, in pixels."""
@@ -259,6 +273,34 @@ class Demo:
         )
         label['frameColor'] = (0, 0, 0, 0)
 
+    def add_tabbed_frame(self, pages):
+        from direct.gui.DirectFrame import DirectFrame
+        from direct.gui.DirectLabel import DirectLabel
+
+        from cosmonium.ui.widgets.tabbed_frame import SkinnedTabbedFrame
+
+        y = self.next_row("Tabbed frame", height=120)
+        width, height = 360 * self.scale, 60 * self.scale
+        tabbed_frame = SkinnedTabbedFrame(
+            parent=self.base.pixel2d,
+            element=self.tabbed_frame,
+            skin=self.skin,
+            frameSize=(0, width, -height, 0),
+        )
+        for name in pages:
+            page = DirectFrame(frameSize=(0, width, -height, 0), **self.skin.get_style(self.parent))
+            DirectLabel(
+                parent=page,
+                text=f"The page {name}",
+                text_align=TextNode.A_left,
+                pos=(12 * self.scale, 0, -30 * self.scale),
+                **self.skin.get_style(self.element('label')),
+            )
+            tabbed_frame.addPage(page, name)
+        # The tabs are above the frame, the top of the row is the top of the tab bar
+        top = y - 40
+        tabbed_frame.set_pos(160 * self.scale, 0, -top * self.scale - tabbed_frame.tab_bar_height)
+
     def build(self):
         self.row = 16
         self.add_slider("Slider", 0.0)
@@ -271,6 +313,7 @@ class Demo:
         self.add_entry("Entry", "Some text")
         self.add_buttons("Buttons", ["OK", "Cancel"])
         self.add_scroll_bars()
+        self.add_tabbed_frame(["Surface", "Atmosphere", "Rings"])
 
     def open_menu(self):
         """Show the list of the option menu, with its second item under the mouse."""

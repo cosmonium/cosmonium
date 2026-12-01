@@ -466,7 +466,8 @@ class SkinEntryConfig(ConfigBase):
         None, description="Space between the border of the element and its content"
     )
     gap: Optional[Union[LengthValue, List[LengthValue]]] = Field(
-        None, description="Space between the children of the element, only applicable to layout elements"
+        None,
+        description="Space between the children of the element, only applicable to layout elements and tab bars",
     )
     width: Optional[LengthValue] = Field(None, description="Element width (CSS value)")
     height: Optional[LengthValue] = Field(None, description="Element height (CSS value)")
