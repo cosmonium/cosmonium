@@ -1,6 +1,6 @@
 # Build tools
 
-packaging == 26.3
+packaging == 26.4
 
 panda3d_interrogate == 0.11.2
 
