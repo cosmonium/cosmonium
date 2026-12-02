@@ -307,8 +307,15 @@
   background-color: var(transparent)
   text-color: var(text-primary)
 
+# The whole check box (indicator and label) is lit when hovered
 - element: check-button
   background-color: var(transparent)
+  border-radius: 4px
+  padding: 2px 4px
+
+- element: check-button
+  state: hover
+  background-color: var(bg-hover)
 
 # Slider: a thin rounded track, filled with the accent color up to a round thumb
 - element: slider

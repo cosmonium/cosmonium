@@ -187,7 +187,7 @@ class Demo:
         from cosmonium.ui.widgets.check_button import SkinnedCheckButton
         from cosmonium.ui.widgets.decorated_frame import decorate_check_button
 
-        y = self.next_row(label, height=28)
+        y = self.next_row(label, height=36)
         button = SkinnedCheckButton(
             parent=self.base.pixel2d,
             pos=(170 * self.scale, 0, -(y + 4) * self.scale),
