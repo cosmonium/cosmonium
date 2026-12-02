@@ -348,14 +348,16 @@
   state: hover
   parent:
     element: slider
-  text-color: var(text-on-accent)
+  background-color: var(transparent)
+  text-color: var(accent-bright)
 
 - element: button
   class: thumb
   state: active
   parent:
     element: slider
-  text-color: var(accent-bright)
+  background-color: var(transparent)
+  text-color: var(accent)
 
 # Scroll bars: a rounded track and thumb, with a chevron at each end.
 - element: scroll-bar
