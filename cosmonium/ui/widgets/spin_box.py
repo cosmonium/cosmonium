@@ -21,8 +21,12 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from directspinbox.DirectSpinBox import DirectSpinBox
 
+from ..skin import UIElement, UISkin
+from .decorated_frame import WidgetDecoration, decorate_widget
 from .glyph import center_glyph
 
 
@@ -43,3 +47,30 @@ class SkinnedSpinBox(DirectSpinBox):
         for button in (self.incButton, self.decButton):
             if button['frameSize'] is not None:
                 center_glyph(button)
+
+    def decorate(self, element: UIElement, skin: UISkin) -> Optional[WidgetDecoration]:
+        """
+        Draw the border and rounded corners of the spin box, as an entry when its value has the focus.
+
+        Args:
+            element: The skin element of the spin box
+            skin: The skin of the ui
+
+        Returns:
+            The decoration of the spin box, or None when the skin defines nothing to decorate it with
+        """
+        decoration = decorate_widget(self, element, skin)
+        if decoration is None:
+            return None
+        # The entry of the value is transparent: the focus is shown on the spin box, with its `focus` skin state
+        value_entry = self.valueEntry
+        commit_value = value_entry['focusOutCommand']
+
+        def focus_out():
+            # The spin box commits the value when its entry loses the focus
+            commit_value()
+            decoration.set_state(None)
+
+        value_entry['focusInCommand'] = lambda: decoration.set_state('focus')
+        value_entry['focusOutCommand'] = focus_out
+        return decoration

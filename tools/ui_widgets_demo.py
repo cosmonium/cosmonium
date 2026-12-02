@@ -164,7 +164,6 @@ class Demo:
         )
 
     def add_spin_box(self, label, value):
-        from cosmonium.ui.widgets.decorated_frame import decorate_widget
         from cosmonium.ui.widgets.spin_box import SkinnedSpinBox
 
         y = self.next_row(label)
@@ -181,7 +180,7 @@ class Demo:
             valueEntry_text_align=TextNode.A_left,
             **self.style('spin-box'),
         )
-        decorate_widget(spin_box, self.element('spin-box'), self.skin)
+        spin_box.decorate(self.element('spin-box'), self.skin)
 
     def add_check_button(self, label, checked):
         from cosmonium.ui.widgets.check_button import SkinnedCheckButton

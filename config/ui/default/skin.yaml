@@ -398,6 +398,11 @@
   border-width: 1px
   border-radius: 4px
 
+# Same as an entry: lit with the accent color while its value has the focus
+- element: spin-box
+  state: focus
+  border-color: var(accent)
+
 # Option menu: a rounded button, with a chevron glyph telling that it opens a list in a rounded panel,
 # whose items are highlighted when hovered.
 - element: option-menu

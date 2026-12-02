@@ -79,7 +79,7 @@ class TimeEditor(UIWindow):
             valueEntry_text_align=TextNode.A_left,
             **self.skin.get_style(spin_element),
         )
-        decorate_widget(entry, spin_element, self.skin)
+        entry.decorate(spin_element, self.skin)
         # Keep application-wide shortcuts (quit, fullscreen...) working while the spin box's
         # entry suppresses the rest of the keyboard.
         self.parent.shortcuts.bind_widget(entry.valueEntry)

@@ -152,7 +152,7 @@ class ParamEditor(UIWindow):
             valueEntry_text_align=TextNode.A_left,
             **self.skin.get_style(spin_box_element),
         )
-        decorate_widget(entry, spin_box_element, self.skin)
+        entry.decorate(spin_box_element, self.skin)
         entry.valueEntry.unbind(WHEELUP)
         entry.valueEntry.unbind(WHEELDOWN)
         self._bind_application_wide_shortcuts(entry.valueEntry)
