@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional, Tuple
 
+from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectCheckButton import DirectCheckButton
 from direct.gui.DirectGuiBase import DirectGuiWidget
 from panda3d.core import NodePath
@@ -244,16 +245,23 @@ class WidgetDecoration:
         if track:
             original_set_frame_size = widget.setFrameSize
 
-            def set_frame_size(fClearFrame=0):
+            def set_frame_size(fClearFrame=0, grow=None):
                 # The decoration is part of the bounds of the widget, remove it to measure the content only
                 self._clear()
                 # Measure the content of the widget, not the decorated frame
                 widget.__dict__.pop('getBounds', None)
                 original_set_frame_size(fClearFrame)
                 self.base_frame = tuple(widget.guiItem.getFrame())
-                self.update()
+                self.update(grow)
+
+            def set_frame_size_option():
+                # A frame given by a layout is the room of the widget, the decoration must not outgrow it
+                set_frame_size(grow=False)
 
             widget.setFrameSize = set_frame_size
+            # The options keep the method that was current when they were defined, so the layouts, which resize
+            # the widgets by setting their `frameSize` option, would bypass the decoration.
+            widget._optionInfo['frameSize'][DGG._OPT_FUNCTION] = set_frame_size_option
         self.update()
 
     def set_state(self, state: Optional[Iterable[str]]) -> None:
@@ -276,12 +284,20 @@ class WidgetDecoration:
         left, right, bottom, top = (border + padding for padding in self.padding)
         return (left / unit_scale[0], right / unit_scale[0], bottom / unit_scale[1], top / unit_scale[1])
 
-    def update(self) -> None:
-        """Rebuild the frame and the geometries of the widget."""
+    def update(self, grow: Optional[bool] = None) -> None:
+        """
+        Rebuild the frame and the geometries of the widget.
+
+        Args:
+            grow: True to grow the frame by the border and padding, False to draw them inside the frame,
+                or None to follow the setting of the decoration
+        """
         widget = self.widget
+        if grow is None:
+            grow = self.grow
         unit_scale = scale_pair(self.unit_scale or (widget.get_sx() or 1.0, widget.get_sz() or 1.0))
         left, right, bottom, top = self.base_frame
-        if self.grow:
+        if grow:
             inset_left, inset_right, inset_bottom, inset_top = self._insets(unit_scale)
             left, right = left - inset_left, right + inset_right
             bottom, top = bottom - inset_bottom, top + inset_top
@@ -366,4 +382,12 @@ def decorate_check_button(button: DirectCheckButton, element: UIElement, skin: U
     if decorate_widget(button.indicator, indicator_element, skin, INDICATOR_STATES) is not None:
         # The button reserves the room of its indicator
         button.resetFrameSize()
-    return decorate_widget(button, element, skin, BUTTON_STATES)
+    # The room between the indicator and the border is the box border of the check button: the indicator is
+    # positioned from the frame, so the decoration can only be drawn inside the frame when a layout resizes it.
+    decoration = WidgetDecoration(button, element, skin, BUTTON_STATES, grow=False)
+    if not decoration.is_needed:
+        return None
+    button['boxBorder'] = max(decoration._insets(scale_pair((button.get_sx(), button.get_sz()))))
+    button.resetFrameSize()
+    decoration.attach()
+    return decoration
