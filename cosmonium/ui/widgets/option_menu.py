@@ -161,9 +161,17 @@ class SkinnedOptionMenu(DirectOptionMenu):
             left = min(bounds[0] for bounds in label_bounds)
             labels_right = max(bounds[1] for bounds in label_bounds)
             marker = self.popupMarker
-            marker_width = marker.getWidth() * marker.getScale()[0] + 2 * self['popupMarkerBorder'][0]
-            marker.set_pos(labels_right + marker_width / 2, 0, (bottom + top) / 2)
-            right = labels_right + marker_width
+            # The margin is only kept between the labels and the marker: on the other side, the padding of the
+            # button already keeps the marker away from the border, a margin would add a gap
+            margin = self['popupMarkerBorder'][0]
+            marker_width = marker.getWidth() * marker.getScale()[0]
+            # A glyph does not fill its box, the empty space around it would add to the gap
+            # only its tight bounds is kept
+            bounds = marker.component('text0').get_tight_bounds() if marker.hascomponent('text0') else None
+            if bounds is not None:
+                marker_width = min(marker_width, (bounds[1].x - bounds[0].x) * marker.getScale()[0])
+            marker.set_pos(labels_right + margin + marker_width / 2, 0, (bottom + top) / 2)
+            right = labels_right + margin + marker_width
         self['frameSize'] = (left, right, bottom, top)
 
     def _label_bounds(self, index: int) -> Optional[Tuple[float, float]]:

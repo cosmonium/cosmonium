@@ -129,7 +129,12 @@ class TestButtonDecoration:
         menu = make_menu(**kw)
         bounds = [menu.component(f'item{i}').component('text0').get_tight_bounds() for i in range(len(ITEMS))]
         marker = menu.popupMarker
-        marker_width = marker.getWidth() * marker.getScale()[0] + 2 * menu['popupMarkerBorder'][0]
+        # The margin of the marker is only between the labels and the marker, and only the bounds of its glyph counts
+        marker_width = marker.getWidth() * marker.getScale()[0]
+        obunds = marker.component('text0').get_tight_bounds() if marker.hascomponent('text0') else None
+        if obunds is not None:
+            marker_width = min(marker_width, (obunds[1].x - obunds[0].x) * marker.getScale()[0])
+        marker_width += menu['popupMarkerBorder'][0]
         text = menu.component('text0')
         line_height = text.textNode.get_line_height() * text.get_sz()
         left = min(low.x for low, _ in bounds)
@@ -173,7 +178,10 @@ class TestButtonDecoration:
         menu = make_menu(buttonRadius=0, buttonBorderWidth=0, buttonPadding=(10, 10, 10, 10))
         _, right, bottom, top = self.content_box()
         marker = menu.popupMarker
-        marker_width = marker.getWidth() * marker.getScale()[0] + 2 * menu['popupMarkerBorder'][0]
+        marker_width = marker.getWidth() * marker.getScale()[0]
+        obunds = marker.component('text0').get_tight_bounds() if marker.hascomponent('text0') else None
+        if obunds is not None:
+            marker_width = min(marker_width, (obunds[1].x - obunds[0].x) * marker.getScale()[0])
 
         assert marker.get_x() == pytest.approx(right - marker_width / 2)
         assert marker.get_z() == pytest.approx((bottom + top) / 2)
