@@ -101,8 +101,8 @@ class DirectSpinBox(DirectFrame):
             ('repeatStartdelay',   0.25,      None),
             ('command',            None,      None),
             ('extraArgs',          [],        None),
-            ('incButtonCallback',  None,      self.setIncButtonCallback),
-            ('decButtonCallback',  None,      self.setDecButtonCallback),
+            ('incButtonCallback',  None,      None),
+            ('decButtonCallback',  None,      None),
             ('buttonOrientation',  DGG.VERTICAL, DGG.INITOPT),
             # set default border width to 0
             ('borderWidth',        (0,0),     None),
@@ -255,8 +255,8 @@ class DirectSpinBox(DirectFrame):
         taskMgr.doMethodLater(self['repeatStartdelay'], task, taskName)
         self.doStep(task.stepSize)
         messenger.send('wakeup')
-        if self.__incButtonCallback:
-            self.__incButtonCallback()
+        if self['incButtonCallback']:
+            self['incButtonCallback']()
 
     def __decButtonDown(self, event):
         assert self.notify.debugStateCall(self)
@@ -267,8 +267,8 @@ class DirectSpinBox(DirectFrame):
         taskMgr.doMethodLater(self['repeatStartdelay'], task, taskName)
         self.doStep(task.stepSize)
         messenger.send('wakeup')
-        if self.__decButtonCallback:
-            self.__decButtonCallback()
+        if self['decButtonCallback']:
+            self['decButtonCallback']()
 
     def __buttonUp(self, event):
         assert self.notify.debugStateCall(self)
@@ -344,13 +344,7 @@ class DirectSpinBox(DirectFrame):
         assert self.notify.debugStateCall(self)
         self.setValue(self.get())
 
-    def setIncButtonCallback(self):
-        assert self.notify.debugStateCall(self)
-        self.__incButtonCallback = self['incButtonCallback']
 
-    def setDecButtonCallback(self):
-        assert self.notify.debugStateCall(self)
-        self.__decButtonCallback = self['decButtonCallback']
 
 '''
 from direct.showbase.ShowBase import ShowBase
