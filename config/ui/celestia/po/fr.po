@@ -101,31 +101,31 @@ msgid "_Time"
 msgstr "_Temps"
 
 msgid "_Increase rate 10x"
-msgstr "Augmenter 10x le défilement"
+msgstr "_Augmenter 10x le défilement"
 
 msgid "I_ncrease rate 2x"
-msgstr "Augmenter 2x le défilement"
+msgstr "A_ugmenter 2x le défilement"
 
 msgid "_Decrease rate 10x"
-msgstr "Diminuer 10x le défilement"
+msgstr "_Diminuer 10x le défilement"
 
 msgid "D_ecrease rate 2x"
-msgstr "_Diminuer 2x le défilement"
+msgstr "Di_minuer 2x le défilement"
 
 msgid "_Reverse time"
-msgstr "Inverser défilement"
+msgstr "_Inverser défilement"
 
 msgid "_Freeze time"
-msgstr "Geler le défilement"
+msgstr "_Geler le défilement"
 
 msgid "_Set real time"
-msgstr "Défilement temps réel"
+msgstr "Défilement _temps réel"
 
 msgid "Set _time..."
-msgstr "Règler l'heure..."
+msgstr "Règler l'_heure..."
 
 msgid "Set _current time"
-msgstr "Règler l'heure actuelle"
+msgstr "Règler l'heure a_ctuelle"
 
 msgid "Set _J2000 epoch"
 msgstr "Règler époque _J2000"
