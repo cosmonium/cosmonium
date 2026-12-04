@@ -123,6 +123,8 @@ class DropDownMenu(DirectObject):
       for t,menuItemsGenerator in items:
           underlinePos=t.find('_')
           t=t.replace('_','')
+          if underlinePos>=len(t):
+              underlinePos=-1
           b=DirectButton(
               parent=self.itemsParent, text=t, text_font=self.font, pad=(sidePad,0),
               scale=self.scale,
@@ -563,7 +565,11 @@ class PopupMenu(DirectObject):
              anyImage|=isinstance(imgPath, bool) or bool(imgPath)
              disabled=not len(f) if haveSubmenu else not callable(f)
              args=item[3:]
-             underlinePos=t.find('_')
+             # The mnemonic marker '_' only applies to the label, never to the shortcut text after '>',
+             # otherwise the underline position would point past the end of the label .
+             shortcutSepPos=t.find('>')
+             labelEnd=shortcutSepPos if shortcutSepPos>-1 else len(t)
+             underlinePos=t.find('_',0,labelEnd)
              t=t.replace('_','')
              shortcutSepPos=t.find('>')
              if shortcutSepPos>-1:
@@ -659,6 +665,8 @@ class PopupMenu(DirectObject):
                     CM.setFrame(-2*imageHalfHeight-leftPad,-leftPad, itemZcenter-imageHalfHeight,itemZcenter+imageHalfHeight)
                     imgCard=b.attachNewNode(CM.generate())
                     imgCard.setTexture(img)
+             if underlinePos>=len(t):
+                underlinePos=-1
              if underlinePos>-1:
                 oneLineText=t[:underlinePos+1]
                 oneLineText=oneLineText[oneLineText.rfind('\n')+1:]
