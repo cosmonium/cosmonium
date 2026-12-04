@@ -1465,6 +1465,22 @@ class SystemAnchor(StellarAnchor):
             name = self.get_c_name()
         return self._build_fullname(name, separator)
 
+    @staticmethod
+    def _get_children_map_keys(child: AnchorBase) -> set[str]:
+        """Return the keys under which a child is registered in the children map.
+
+        Both the translated and the source names are used, so that a body can be found
+        with its original name whatever the language is.
+
+        Args:
+            child: The child anchor.
+
+        Returns:
+            The set of upper-case names of the child.
+        """
+        names = child.get_names().get_all_names() + child.get_source_names()
+        return {name.upper() for name in names}
+
     def add_child(self, child: AnchorBase) -> None:
         """Add a child anchor to the system and register its names.
 
@@ -1472,8 +1488,8 @@ class SystemAnchor(StellarAnchor):
             child: The child anchor to add.
         """
         self.children.append(child)
-        for name in child.get_names().get_all_names():
-            self.children_map[name.upper()] = child
+        for key in self._get_children_map_keys(child):
+            self.children_map[key] = child
         child.parent = self
         if not self.rebuild_needed:
             self.set_rebuild_needed()
@@ -1490,8 +1506,9 @@ class SystemAnchor(StellarAnchor):
             pass
         else:
             child.parent = None
-            for name in child.get_names().get_all_names():
-                del self.children_map[name.upper()]
+            for key in self._get_children_map_keys(child):
+                if self.children_map.get(key) is child:
+                    del self.children_map[key]
         if not self.rebuild_needed:
             self.set_rebuild_needed()
 
@@ -1507,7 +1524,8 @@ class SystemAnchor(StellarAnchor):
         """Find a direct child body by name.
 
         Checks the fast children_map first, then falls back to a linear scan to find
-        simple system referenced by their primary body name.
+        the children whose names changed since they were added and the simple systems
+        referenced by their primary body name.
 
         Args:
             name: The (possibly mixed-case) name to search for.
@@ -1520,6 +1538,9 @@ class SystemAnchor(StellarAnchor):
         if child_anchor is not None:
             return child_anchor
         for child_anchor in self.children:
+            # Name that was added or translated after the child was registered
+            if child_anchor._is_named(name_up):
+                return child_anchor
             # SimpleSystem-like: child is a system with a primary whose name matches
             if (
                 child_anchor.is_system()

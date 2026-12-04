@@ -20,7 +20,7 @@
 
 import pytest
 
-from cosmonium.engine.anchors import OriginAnchor
+from cosmonium.engine.anchors import OriginAnchor, StellarAnchor, SystemAnchor
 
 
 def make_anchor(name):
@@ -63,3 +63,68 @@ class TestAsciiName:
         # Must always be a valid, pure ASCII string (the C++ version used to return invalid UTF-8)
         assert ascii_name.isascii()
         assert ascii_name.encode("utf-8").decode("utf-8") == ascii_name
+
+
+def translate_anchor(anchor, translations):
+    """Translate the names of an anchor like the YAML parsers do."""
+    names = anchor.get_names()
+    for index in range(names.get_num_names()):
+        entry = names.get_name_entry(index)
+        translated = translations.get(entry.value)
+        if translated is not None:
+            names.set_translated(index, translated)
+
+
+def make_system():
+    """Create a system like the Solar System: the Sun is the primary and the planets are its children."""
+    system = SystemAnchor(None, None, None, None, ["Sol System"])
+    for name, translated in [("Sun", "Soleil"), ("Mercury", "Mercure"), ("Venus", "Vénus"), ("Ceres", None)]:
+        child = StellarAnchor(StellarAnchor.Reflective, None, None, None, None, [name])
+        if translated is not None:
+            translate_anchor(child, {name: translated})
+        system.add_child(child)
+    return system
+
+
+class TestFindByName:
+    """Test the lookup of the children of a system by name."""
+
+    def test_find_untranslated_name(self):
+        system = make_system()
+        assert system.find_child_by_name("Mercury").get_name() == "Mercure"
+
+    def test_find_translated_name(self):
+        system = make_system()
+        assert system.find_child_by_name("Mercure").get_name() == "Mercure"
+
+    def test_find_is_case_insensitive(self):
+        system = make_system()
+        assert system.find_child_by_name("mercury").get_name() == "Mercure"
+        assert system.find_child_by_name("VÉNUS").get_name() == "Vénus"
+        assert system.find_child_by_name("venus").get_name() == "Vénus"
+
+    def test_find_not_translated_name(self):
+        system = make_system()
+        assert system.find_child_by_name("Ceres").get_name() == "Ceres"
+
+    def test_find_unknown_name(self):
+        system = make_system()
+        assert system.find_child_by_name("Pluto") is None
+
+    def test_find_by_path_with_untranslated_names(self):
+        system = make_system()
+        assert system.find_by_path("Sun").get_name() == "Soleil"
+        assert system.find_by_path(["Venus"]).get_name() == "Vénus"
+
+    def test_remove_child_unregisters_all_the_names(self):
+        system = make_system()
+        mercury = system.find_child_by_name("Mercury")
+        system.remove_child(mercury)
+        assert system.find_child_by_name("Mercury") is None
+        assert system.find_child_by_name("Mercure") is None
+        assert system.find_child_by_name("Venus") is not None
+
+    def test_remove_not_translated_child(self):
+        system = make_system()
+        system.remove_child(system.find_child_by_name("Ceres"))
+        assert system.find_child_by_name("Ceres") is None

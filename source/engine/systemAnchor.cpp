@@ -96,16 +96,35 @@ SystemAnchor::get_or_create_system(void)
   return this;
 }
 
+// Return the upper-case names under which a child is registered in the children map.
+// Both the translated and the source names are used, so that a body can be found
+// with its original name whatever the language is.
+static std::vector<std::string>
+get_children_map_keys(AnchorBase *child)
+{
+    std::vector<std::string> keys;
+    vector_string all_names = child->get_names()->get_all_names();
+    for (const auto &n : all_names) {
+        std::string key = n;
+        std::transform(key.begin(), key.end(), key.begin(), ::toupper);
+        keys.push_back(key);
+    }
+    vector_string source_names = child->get_names()->get_source_names();
+    for (const auto &n : source_names) {
+        std::string key = n;
+        std::transform(key.begin(), key.end(), key.begin(), ::toupper);
+        keys.push_back(key);
+    }
+    return keys;
+}
+
 void
 SystemAnchor::add_child(AnchorBase *child)
 {
     children.push_back(child);
     child->parent = this;
     // Register all names in the fast-lookup map
-    vector_string all_names = child->get_names()->get_all_names();
-    for (const auto &n : all_names) {
-        std::string key = n;
-        std::transform(key.begin(), key.end(), key.begin(), ::toupper);
+    for (const auto &key : get_children_map_keys(child)) {
         children_map[key] = child;
     }
     if (!rebuild_needed) {
@@ -121,11 +140,11 @@ SystemAnchor::remove_child(AnchorBase *child)
       children.erase(it);
       child->parent = nullptr;
       // Remove all name entries from the fast-lookup map
-      vector_string all_names = child->get_names()->get_all_names();
-      for (const auto &n : all_names) {
-          std::string key = n;
-          std::transform(key.begin(), key.end(), key.begin(), ::toupper);
-          children_map.erase(key);
+      for (const auto &key : get_children_map_keys(child)) {
+          auto entry = children_map.find(key);
+          if (entry != children_map.end() && entry->second == child) {
+              children_map.erase(entry);
+          }
       }
   }
   if (!rebuild_needed) {
@@ -239,8 +258,13 @@ SystemAnchor::find_child_by_name(const std::string &name) const
     if (it != children_map.end()) {
         return it->second;
     }
-    // Fallback to find simple system
+    // Fallback to find the children whose names changed since they were added
+    // and the simple systems
     for (const auto &child : children) {
+        // Name that was added or translated after the child was registered
+        if (child->_is_named(name_up)) {
+            return child;
+        }
         // SimpleSystem-like: child is a system with a primary whose name matches
         if (child->is_system()) {
             SystemAnchor *sub = DCAST(SystemAnchor, child);
