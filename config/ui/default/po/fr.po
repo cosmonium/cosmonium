@@ -119,13 +119,13 @@ msgid "D_ecrease rate 2x"
 msgstr "Di_minuer 2x le défilement"
 
 msgid "Set _time..."
-msgstr "Règler l'_heure..."
+msgstr "Régler l'_heure..."
 
 msgid "Set _current time"
-msgstr "Règler l'heure a_ctuelle"
+msgstr "Régler l'heure a_ctuelle"
 
 msgid "Set _J2000 epoch"
-msgstr "Règler époque _J2000"
+msgstr "Régler époque _J2000"
 
 msgid "Go to _home"
 msgstr "Retour"

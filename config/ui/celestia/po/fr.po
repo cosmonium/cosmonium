@@ -122,13 +122,13 @@ msgid "_Set real time"
 msgstr "Défilement _temps réel"
 
 msgid "Set _time..."
-msgstr "Règler l'_heure..."
+msgstr "Régler l'_heure..."
 
 msgid "Set _current time"
-msgstr "Règler l'heure a_ctuelle"
+msgstr "Régler l'heure a_ctuelle"
 
 msgid "Set _J2000 epoch"
-msgstr "Règler époque _J2000"
+msgstr "Régler époque _J2000"
 
 msgid "Camera"
 msgstr "Caméra"

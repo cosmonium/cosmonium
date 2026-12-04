@@ -681,7 +681,7 @@ msgstr "Abandon"
 
 #: ../cosmonium/ui/windows/time.py:142
 msgid "Set time"
-msgstr "Règler l'heure"
+msgstr "Régler l'heure"
 
 #: ../main.py:243
 msgid "Sol"
