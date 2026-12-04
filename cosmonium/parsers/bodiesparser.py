@@ -21,6 +21,7 @@
 from panda3d.core import LColor
 
 from ..objects.reflective import ReflectiveBody
+from ..objects.systems import Barycenter, StellarSystem
 from .atmospheresparser import AtmosphereYamlParser
 from .cloudsparser import CloudsYamlParser
 from .controllersparser import ControllerYamlParser
@@ -96,13 +97,34 @@ class ReflectiveYamlParser(YamlModuleParser):
         if rings is not None:
             rings['name'] = data.name + "'s rings"
             rings['type'] = 'rings'
-            if parent.primary is not body:
-                system = body.get_or_create_system()
-                body = system
+            if parent.primary is body:
+                ObjectYamlParser.decode(rings, parent=parent)
+            elif self.is_future_primary(body, parent):
+                # The primary of a system is only set once all its children have been parsed,
+                # but the rings need it to be aligned on the equator of the body
+                parent.set_primary(body)
+                try:
+                    ObjectYamlParser.decode(rings, parent=parent)
+                finally:
+                    # Leave the system as it was to parse the other children
+                    parent.set_primary(None)
             else:
-                system = parent
-            ObjectYamlParser.decode(rings, parent=system)
+                body = body.get_or_create_system()
+                ObjectYamlParser.decode(rings, parent=body)
         return body
+
+    @staticmethod
+    def is_future_primary(body, parent):
+        """Return True if the body is going to be the primary of its parent when the parent is complete.
+
+        The first child of a system is its primary, see SystemYamlParser.
+        """
+        return (
+            isinstance(parent, StellarSystem)
+            and not isinstance(parent, Barycenter)
+            and parent.primary is None
+            and parent.children[0] is body
+        )
 
 
 def register_body_parsers():
