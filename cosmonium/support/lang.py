@@ -24,7 +24,7 @@ class LangManager:
         """
         self.languages = None
 
-    def find_lang(self):
+    def find_lang(self) -> None:
         """
         Detects the user's preferred language(s) by checking environment variables or system settings.
         On macOS, uses 'defaults' command to retrieve default locale.
@@ -57,8 +57,11 @@ class LangManager:
                 else:
                     print("Could not retrieve default locale")
 
-        print("Found languages:", ', '.join(languages))
-        self.languages = languages
+        if languages:
+            print("Found languages:", ', '.join(languages))
+            self.languages = languages
+        else:
+            print("No languages found.")
 
     def load_lang(self, domain: str, locale_path: str):
         """
