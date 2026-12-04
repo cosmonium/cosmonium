@@ -262,9 +262,11 @@ class StructuredShader(ShaderBase):
         if settings.dump_shaders:
             dump = hashlib.md5(shader_id.encode()).hexdigest()
             shaders_path = create_path_for('shaders')
-            print(f"Creating shader {shader_id} ({shaders_path}/{dump})")
+            filename = f"{shaders_path}/{dump}"
+            print(f"Creating shader {shader_id} ({filename})")
         else:
             dump = None
+            filename = shader_id
             print("Creating shader", shader_id)
 
         if self.vertex_shader:
@@ -295,7 +297,7 @@ class StructuredShader(ShaderBase):
             geometry=geometry,
             fragment=fragment,
         )
-        shader.set_filename(-1, f"{shaders_path}/{dump}")
+        shader.set_filename(-1, filename)
         if vertex:
             shader.set_filename(Shader.ST_vertex, self.vertex_shader.file_id)
         if tess_control:
