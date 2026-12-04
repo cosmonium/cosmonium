@@ -221,7 +221,7 @@ PUBLISHED:
   bool has_system(void) const;
 
   SystemAnchor *get_system(void) const;
-  void set_system(SystemAnchor * system);
+  void set_system(SystemAnchor * system = nullptr);
   MAKE_PROPERTY(system, get_system, set_system);
 
   INLINE double get_albedo(void) const;

@@ -204,7 +204,7 @@ class StellarObject:
         pass
 
     def set_system(self, system):
-        self.anchor.set_system(system.anchor)
+        self.anchor.set_system(system.anchor if system is not None else None)
 
     def set_body_class(self, body_class):
         self.body_class = body_class

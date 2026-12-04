@@ -63,7 +63,7 @@ PUBLISHED:
   MAKE_SEQ(get_children, get_num_children, get_child_at);
 
   StellarAnchor *get_primary(void) const;
-  void set_primary(StellarAnchor *primary);
+  void set_primary(StellarAnchor *primary = nullptr);
   MAKE_PROPERTY(primary, get_primary, set_primary);
 
   void set_star_system(bool star_system);
