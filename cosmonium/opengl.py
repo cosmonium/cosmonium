@@ -21,21 +21,21 @@
 import os
 import sys
 
-from panda3d.core import FrameBufferProperties, GraphicsEngine
+from panda3d.core import GraphicsEngine
 
 from . import settings
 
 
 class OpenGLConfig:
+    # OpenGL 3.3 is the minimum supported version, which guarantees among others
+    # GLSL 3.30, buffer textures, texture arrays, instancing, geometry shaders,
+    # floating point and sRGB framebuffers, and non power of two textures.
+    min_gl_version = (3, 3)
+    min_glsl_version = 330
+
     glsl_version = None
     core_profile = False
-    floating_point_buffer = False
-    srgb_framebuffer = False
-    buffer_texture = False
-    srgb_texture = False
-    non_power_of_two_textures = False
     hardware_tessellation = False
-    geometry_shader = False
     hardware_instancing = False
     texture_array = False
     shader_buffer = False
@@ -50,15 +50,14 @@ class OpenGLConfig:
         if settings.use_gl_version is not None:
             data.append("gl-version %s" % settings.use_gl_version)
             cls.core_profile = True
-        elif sys.platform == "darwin" and settings.use_core_profile_mac:
+        elif sys.platform == "darwin":
+            # macOS only provides OpenGL 2.1 in compatibility profile, a core profile must be requested
+            # to get the highest supported version.
             data.append("gl-version 3 2")
             cls.core_profile = True
+        # Otherwise, the default compatibility profile is used, which provides the highest supported version.
         if settings.use_inverse_z:
             data.append("gl-depth-zero-to-one true")
-        if settings.force_power_of_two_textures:
-            data.append("textures-power-2 down")
-        else:
-            data.append("textures-power-2 none")
         if settings.use_hardware_sprites:
             data.append("hardware-point-sprites #t")
         else:
@@ -73,6 +72,7 @@ class OpenGLConfig:
         data.append("gl-check-errors #t")
         if settings.dump_panda_shaders:
             data.append("dump-generated-shaders #t")
+        data.append("textures-power-2 none")
         data.append("driver-generate-mipmaps #t")
         data.append("gl-immutable-texture-storage true")
         data.append("state-cache #f")
@@ -83,69 +83,26 @@ class OpenGLConfig:
         settings.shader_version = glsl_version
 
     @classmethod
-    def test_floating_point_buffer(cls, base, rgba_bits):
-        props = FrameBufferProperties()
-        props.set_srgb_color(False)
-        props.set_float_color(True)
-        props.set_rgba_bits(*rgba_bits)
-        buffer = base.win.make_texture_buffer("testBuffer", 256, 256, to_ram=True, fbp=props)
-        if buffer is not None:
-            supported = True
-            buffer.set_active(False)
-            base.graphicsEngine.remove_window(buffer)
-        else:
-            supported = False
-        return supported
-
-    @classmethod
-    def test_aux_buffer(cls, base):
-        props = FrameBufferProperties()
-        props.set_aux_rgba(1)
-        buffer = base.win.make_texture_buffer("testBuffer", 256, 256, to_ram=False, fbp=props)
-        if buffer is not None:
-            supported = True
-            buffer.set_active(False)
-            base.graphicsEngine.remove_window(buffer)
-        else:
-            supported = False
-        return supported
-
-    @classmethod
-    def check_floating_point_buffer(cls, base):
-        if settings.use_floating_point_buffer:
-            cls.floating_point_buffer = True
-            if not cls.test_floating_point_buffer(base, (32, 0, 0, 0)):
-                print("One component floating point buffer not supported")
-                cls.floating_point_buffer = False
-            elif not cls.test_floating_point_buffer(base, (32, 32, 32, 32)):
-                print("Four components floating point buffer not supported")
-                cls.floating_point_buffer = False
-        else:
-            cls.floating_point_buffer = False
-
-    @classmethod
-    def check_aux_buffer(cls, base):
-        if settings.use_aux_buffer:
-            cls.aux_buffer = True
-            if not cls.test_aux_buffer(base):
-                print("Auxiliary buffer not supported")
-                cls.aux_buffer = False
-        else:
-            cls.aux_buffer = False
+    def check_minimum_version(cls, gsg):
+        gl_version = (gsg.driver_version_major, gsg.driver_version_minor)
+        if gl_version >= cls.min_gl_version and cls.glsl_version >= cls.min_glsl_version:
+            return
+        print("ERROR: Cosmonium requires OpenGL %d.%d or better" % cls.min_gl_version)
+        print("Driver provides OpenGL %d.%d and GLSL version %d" % (*gl_version, cls.glsl_version))
+        print("Driver Renderer: %s (%s)" % (gsg.driver_renderer, gsg.driver_version))
+        if not cls.core_profile:
+            print("If your driver supports OpenGL 3.3 only in core profile, set 'gl-version: 3 3' in the configuration")
+        sys.exit(1)
 
     @classmethod
     def check_opengl_config(cls, base):
         gsg = base.win.gsg
         cls.glsl_version = gsg.getDriverShaderVersionMajor() * 100 + gsg.getDriverShaderVersionMinor()
-        cls.buffer_texture = gsg.supports_buffer_texture
-        cls.srgb_texture = settings.use_srgb and gsg.supports_texture_srgb
-        cls.non_power_of_two_textures = not settings.force_power_of_two_textures and gsg.supports_tex_non_pow2
+        cls.check_minimum_version(gsg)
         cls.hardware_tessellation = settings.use_hardware_tessellation and gsg.supports_tessellation_shaders
-        cls.geometry_shader = gsg.supports_geometry_shaders
-        cls.hardware_instancing = settings.use_hardware_instancing and gsg.supports_geometry_instancing
-        cls.texture_array = settings.use_texture_array and gsg.supports_2d_texture_array
+        cls.hardware_instancing = settings.use_hardware_instancing
+        cls.texture_array = settings.use_texture_array
         cls.inverse_z = settings.use_inverse_z
-        cls.check_floating_point_buffer(base)
         cls.check_glsl_version(cls.glsl_version)
         # Shader storage buffers require OpenGL 4.3 and Panda3D 1.11.0 after 1st January 2026
         cls.shader_buffer = (
@@ -154,19 +111,16 @@ class OpenGLConfig:
             and hasattr(GraphicsEngine, 'update_shader_buffer_data')
         )
 
-        if settings.use_color_picking and cls.non_power_of_two_textures and cls.glsl_version >= 420:
+        if settings.use_color_picking and cls.glsl_version >= 420:
             settings.color_picking = True
 
         print("Hardware Vendor:", gsg.driver_vendor)
         print("Driver Renderer: %s (%s)" % (gsg.driver_renderer, gsg.driver_version))
+        print("OpenGL profile:", "core" if cls.core_profile else "compatibility")
         print("Shader version: %d" % cls.glsl_version)
-        print("sRGB framebuffer:", cls.srgb_framebuffer)
-        print("sRGB textures:", cls.srgb_texture)
         print("Hardware instancing:", cls.hardware_instancing)
         print("Hardware tessellation:", cls.hardware_tessellation)
-        print("Geometry shader:", cls.geometry_shader)
+        print("Hardware sprites:", settings.use_hardware_sprites)
         print("Inverse-Z buffer:", settings.use_inverse_z)
-        print("Render to buffer:", cls.buffer_texture)
-        print("Floating point buffer:", cls.floating_point_buffer)
         print("Texture array:", cls.texture_array)
         print("Shader storage buffer:", cls.shader_buffer)

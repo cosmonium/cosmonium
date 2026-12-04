@@ -17,7 +17,6 @@
 # along with Cosmonium.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-from .. import settings
 from ..opengl import OpenGLConfig
 from .component import ShaderComponent
 
@@ -47,26 +46,19 @@ class OffsetScaleInstanceControl(InstanceControl):
         InstanceControl.__init__(self, max_instances)
         if OpenGLConfig.shader_buffer:
             self.storage = 'ssbo'
-        elif settings.instancing_use_tex:
-            self.storage = 'tex'
         else:
-            self.storage = 'uniform'
+            self.storage = 'tex'
 
     def get_id(self):
-        if self.storage == 'uniform':
-            return "offset%d" % self.max_instances
-        else:
-            return "offset-" + self.storage
+        return "offset-" + self.storage
 
     def vertex_uniforms(self, code):
         if self.storage == 'ssbo':
             code.append("layout(std430) readonly buffer InstancesOffsetBuffer {")
             code.append("    vec4 instances_offset[];")
             code.append("};")
-        elif self.storage == 'tex':
-            code.append("uniform samplerBuffer instances_offset;")
         else:
-            code.append("uniform vec4 instances_offset[%d];" % self.max_instances)
+            code.append("uniform samplerBuffer instances_offset;")
 
     def update_vertex(self, code):
         if self.storage == 'tex':

@@ -30,7 +30,7 @@ class ShaderShadowMap(ShaderComponent, ShaderShadowInterface):
         self.name = name
         self.use_bias = use_bias
         self.use_slope_scale_bias = settings.shadows_slope_scale_bias
-        self.use_pcf_16 = settings.shader_version >= 130 and settings.shadows_pcf_16
+        self.use_pcf_16 = settings.shadows_pcf_16
 
     def get_id(self):
         name = 'sm-' + self.name
@@ -126,19 +126,13 @@ float shadow_pcf_16(sampler2DShadow shadow_map, vec4 shadow_coord)
             self.shader.fragment_shader.add_function(code, 'shadow_pcf_16', self.pcf_16)
 
     def shadow_for(self, code, light, light_direction, eye_light_direction):
-        if self.shader.fragment_shader.version < 130:
+        if self.use_pcf_16:
             code.append(
-                "local_shadow *= 1.0 - (1.0 - shadow2D(%s_depthmap, %s_lightcoord.xyz).x) * %s_shadow_coef;"
+                "local_shadow *= 1.0 - (1.0 - shadow_pcf_16(%s_depthmap, %s_lightcoord)) * %s_shadow_coef;"
                 % (self.name, self.name, self.name)
             )
         else:
-            if self.use_pcf_16:
-                code.append(
-                    "local_shadow *= 1.0 - (1.0 - shadow_pcf_16(%s_depthmap, %s_lightcoord)) * %s_shadow_coef;"
-                    % (self.name, self.name, self.name)
-                )
-            else:
-                code.append(
-                    "local_shadow *= 1.0 - (1.0 - textureProj(%s_depthmap, %s_lightcoord)) * %s_shadow_coef;"
-                    % (self.name, self.name, self.name)
-                )
+            code.append(
+                "local_shadow *= 1.0 - (1.0 - textureProj(%s_depthmap, %s_lightcoord)) * %s_shadow_coef;"
+                % (self.name, self.name, self.name)
+            )

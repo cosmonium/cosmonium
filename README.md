@@ -17,7 +17,7 @@ Cosmonium is still under active development and has some rough edges; expect mis
 ### Requirements
 
 Cosmonium runs on Windows (7 or above), Linux (CentOS 5, Ubuntu 14 or above) or macOS (macOS 10.12 or above)
-with a graphic card supporting OpenGL 2.1 or better (OpenGL 4.5 is recommended) and at least 512MB of disk
+with a graphic card supporting OpenGL 3.3 or better (OpenGL 4.5 is recommended) and at least 512MB of disk
 (up to 4GB if the HD and UHD textures are installed).
 
 ### Installation 

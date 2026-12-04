@@ -32,21 +32,16 @@ cache_yaml = True
 prc_file = 'config.prc'
 
 # OpenGL user configuration
-use_core_profile_mac = True
 use_gl_version = None
 use_hardware_srgb = True
 use_multisampling = True
 multisamples = 2
 use_hardware_sprites = True
-use_floating_point_buffer = True
-force_power_of_two_textures = False
 use_hardware_tessellation = True
 use_hardware_instancing = True
 use_inverse_z = False
-instancing_use_tex = True
 use_shader_buffers = True
 use_texture_array = True
-use_aux_buffer = False
 sync_video = True
 shader_normals_use_centroid = True
 

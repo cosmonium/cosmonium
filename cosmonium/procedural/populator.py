@@ -23,7 +23,7 @@ from itertools import chain
 from random import random, uniform
 
 from direct.task.TaskManagerGlobal import taskMgr
-from panda3d.core import GeomEnums, OmniBoundingVolume, PTAVecBase4f, ShaderBuffer, Texture
+from panda3d.core import GeomEnums, OmniBoundingVolume, ShaderBuffer, Texture
 
 from .. import settings
 from ..entities.datasource import DataSource
@@ -335,19 +335,14 @@ class GpuTerrainPopulator(PatchedTerrainPopulatorBase):
         if settings.debug_lod_split_merge:
             print("Populator regenerate", offsets_nb)
         storage = self.instance_control.storage
-        if storage == 'uniform':
-            offsets = PTAVecBase4f.emptyArray(offsets_nb)
-            for i, offset in enumerate(data):
-                offsets[i] = offset
+        packed_data = array("f", chain.from_iterable(data)).tobytes()
+        if storage == 'ssbo':
+            # An empty buffer is not valid, make sure it holds at least one element
+            offsets = ShaderBuffer('instances_offset', packed_data or bytes(16), GeomEnums.UH_static)
         else:
-            packed_data = array("f", chain.from_iterable(data)).tobytes()
-            if storage == 'ssbo':
-                # An empty buffer is not valid, make sure it holds at least one element
-                offsets = ShaderBuffer('instances_offset', packed_data or bytes(16), GeomEnums.UH_static)
-            else:
-                offsets = Texture()
-                offsets.setup_buffer_texture(offsets_nb, Texture.T_float, Texture.F_rgba32, GeomEnums.UH_static)
-                offsets.set_ram_image(packed_data)
+            offsets = Texture()
+            offsets.setup_buffer_texture(offsets_nb, Texture.T_float, Texture.F_rgba32, GeomEnums.UH_static)
+            offsets.set_ram_image(packed_data)
         data_source = self.object_template.get_source('offsets')
         data_source.set_offsets(offsets, storage)
         self.object_template.instance.set_instance_count(offsets_nb)

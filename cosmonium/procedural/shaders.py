@@ -257,8 +257,7 @@ class DeferredDetailMapFragmentShader(ShaderProgram):
         code.append("in vec2 texcoord;")
 
     def create_outputs(self, code):
-        if self.version >= 130:
-            code.append("out vec4 frag_output;")
+        code.append("out vec4 frag_output;")
 
     def create_extra(self, code):
         self.data_source.fragment_extra(code)
@@ -266,8 +265,6 @@ class DeferredDetailMapFragmentShader(ShaderProgram):
 
     def create_body(self, code):
         self.data_source.fragment_shader_decl(code)
-        if self.version < 130:
-            code.append('vec4 frag_output;')
         self.data_source.fragment_shader(code)
         code.append("vec2 flat_position;")
         code.append("vec2 texcoord0 = texcoord.xy;")
@@ -288,8 +285,6 @@ class DeferredDetailMapFragmentShader(ShaderProgram):
         if True or self.has_surface:
             self.textures_control.get_value(code, 'albedo')
             code.append("frag_output = %s_albedo;" % self.textures_control.name)
-        if self.version < 130:
-            code.append('gl_FragColor = frag_output;')
 
 
 class FakeAppearance:

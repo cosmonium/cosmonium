@@ -795,8 +795,7 @@ class ONeilLookupTableFragmentShader(ShaderProgram):
         code.append("in vec2 texcoord;")
 
     def create_outputs(self, code):
-        if self.version >= 130:
-            code.append("out vec4 frag_output;")
+        code.append("out vec4 frag_output;")
 
     def lookup_code(self, code):
         code.append("// As the y tex coord goes from 0 to 1, the angle goes from 0 to 180 degrees")
@@ -868,11 +867,7 @@ class ONeilLookupTableFragmentShader(ShaderProgram):
         code.append("frag_output = vec4(fRayleighDensityRatio, fRayleighDepth, fMieDensityRatio, fMieDepth);")
 
     def create_body(self, code):
-        if self.version < 130:
-            code.append('vec4 frag_output;')
         self.lookup_code(code)
-        if self.version < 130:
-            code.append('gl_FragColor = frag_output;')
 
 
 class ONeilLookupTableShader(StructuredShader):

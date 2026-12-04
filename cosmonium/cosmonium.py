@@ -180,7 +180,7 @@ class CosmoniumBase(ShowBase):
             self.camera = NodePath('dummy')
             self.cam = self.camera.attach_new_node(Camera('camera', PerspectiveLens()))
             self.camLens = self.cam.node().get_lens()
-            settings.shader_version = 130
+            settings.shader_version = OpenGLConfig.min_glsl_version
 
         # TODO: should find a better way than patching classes...
         BaseObject.context = self

@@ -22,6 +22,7 @@ import sys
 from panda3d.core import WindowProperties, load_prc_file_data
 
 from .. import settings
+from ..opengl import OpenGLConfig
 
 
 class Screen:
@@ -73,8 +74,9 @@ class Screen:
 
         # Can't create window even without multisampling
         if settings.use_gl_version is not None:
-            print("Failed to open window with OpenGL Core; falling back to older OpenGL.")
+            print(f"Failed to open window with OpenGL {settings.use_gl_version}; falling back to default profile.")
             load_prc_file_data("", "gl-version")
+            OpenGLConfig.core_profile = False
             if self._create_main_window():
                 return
         print("Could not open any window")

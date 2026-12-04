@@ -20,7 +20,6 @@
 
 import hashlib
 import os
-import re
 
 from panda3d.core import Shader
 
@@ -162,16 +161,8 @@ float to_srgb(float value) {
 
     def create_shader_version(self, code):
         if self.version is not None:
-            if self.version < 300:
-                code.append(f"#version {self.version}")
-                code.append("vec4 texture(sampler2D sampler, vec2 p) { return texture2D(sampler, p); }")
-                code.append("vec4 texture(sampler3D sampler, vec3 p) { return texture3D(sampler, p); }")
-                code.append(
-                    "float textureProj(sampler2DShadow sampler, vec4 p) { return shadow2D(sampler, p.xyz / p.w).r; }"
-                )
-            else:
-                profile = 'core' if OpenGLConfig.core_profile else 'compatibility'
-                code.append(f"#version {self.version} {profile}")
+            profile = 'core' if OpenGLConfig.core_profile else 'compatibility'
+            code.append(f"#version {self.version} {profile}")
 
     def create_layout(self, code):
         pass
@@ -191,28 +182,6 @@ float to_srgb(float value) {
     def create_body(self, code):
         pass
 
-    def use_legacy_in(self, code):
-        new_code = []
-        if self.shader_type == 'vertex':
-            new_out = "attribute "
-        else:
-            new_out = "varying "
-        regex = re.compile(r"^\s*(centroid\s+)?in\s+")
-        for line in code:
-            new_line = regex.sub(new_out, line)
-            new_code.append(new_line)
-        return new_code
-
-    def use_legacy_out(self, code):
-        if self.shader_type != 'vertex':
-            return code
-        new_code = []
-        regex = re.compile(r"^\s*(centroid\s+)?out\s+")
-        for line in code:
-            new_line = regex.sub("varying ", line)
-            new_code.append(new_line)
-        return new_code
-
     def generate_shader(self, dump=None, shader_id=''):
         code = []
         self.clear_functions()
@@ -222,17 +191,9 @@ float to_srgb(float value) {
         code.append("// Shader uniforms ")
         self.create_uniforms(code)
         code.append("// Shader inputs")
-        inputs = []
-        self.create_inputs(inputs)
-        if self.version < 130:
-            inputs = self.use_legacy_in(inputs)
-        code += inputs
+        self.create_inputs(code)
         code.append("// Shader outputs")
-        outputs = []
-        self.create_outputs(outputs)
-        if self.version < 130:
-            outputs = self.use_legacy_out(outputs)
-        code += outputs
+        self.create_outputs(code)
         self.create_extra(code)
         code.append("void main() {")
         self.create_body(code)

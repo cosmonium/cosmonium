@@ -408,8 +408,7 @@ class FragmentShader(ShaderProgram):
             code.append("in vec4 color_picking;")
 
     def create_outputs(self, code):
-        if self.version >= 130:
-            code.append("out vec4 frag_color[%d];" % self.nb_outputs)
+        code.append("out vec4 frag_color[%d];" % self.nb_outputs)
 
     def create_extra(self, code):
         ShaderProgram.create_extra(self, code)
@@ -424,8 +423,6 @@ class FragmentShader(ShaderProgram):
             effect.fragment_extra(code)
 
     def create_body(self, code):
-        if self.version < 130:
-            code.append("vec4 frag_color[%d];" % self.nb_outputs)
         if 'model_vertex' in self.config.fragment_requires:
             code.append("vec3 model_vertex = v_model_vertex;")
         if 'world_vertex' in self.config.fragment_requires:
@@ -541,8 +538,6 @@ class FragmentShader(ShaderProgram):
             code.append("frag_color[0] = total_color;")
         else:
             code.append("frag_color[0] = clamp(total_color, 0.0, 1.0);")
-        if self.version < 130:
-            code.append("gl_FragColor = frag_color[0];")
         if self.config.color_picking:
             code.append("imageStore(oid_store, ivec2(gl_FragCoord.xy), color_picking);")
 

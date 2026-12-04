@@ -115,8 +115,7 @@ class NoiseFragmentShader(ShaderProgram):
         code.append("in vec2 texcoord;")
 
     def create_outputs(self, code):
-        if self.version >= 130:
-            code.append("out vec4 frag_output;")
+        code.append("out vec4 frag_output;")
 
     def create_extra(self, code):
         self.pi(code)
@@ -165,13 +164,9 @@ class NoiseFragmentShader(ShaderProgram):
         code.append('}')
 
     def create_body(self, code):
-        if self.version < 130:
-            code.append('vec4 frag_output;')
         code.append('vec2 coord = (gl_FragCoord.xy - vec2(0.5)) / reducedTextureSize;')
         code.append('float value = calc_noise_value(coord);')
         self.noise_target.apply_noise(code)
-        if self.version < 130:
-            code.append('gl_FragColor = frag_output;')
 
 
 class NoiseShader(StructuredShader):
