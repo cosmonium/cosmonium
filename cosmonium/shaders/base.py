@@ -77,29 +77,6 @@ class ShaderBase(object):
             print("ERROR: Applying a non created shader")
 
 
-class AutoShader(ShaderBase):
-    def set_instance_control(self, instance_control):
-        print("AutoShader: set_instance_control not supported")
-
-    def set_scattering(self, scattering):
-        print("AutoShader: set_scattering not supported")
-
-    def add_shadows(self, shadows):
-        print("AutoShader: add_shadows not supported")
-
-    def remove_shadows(self, shape, appearance, shadow):
-        pass
-
-    def remove_all_shadows(self, shape, appearance):
-        pass
-
-    def add_after_effect(self, after_effect):
-        print("AutoShader: add_after_effect not supported")
-
-    def apply(self, instance):
-        pass
-
-
 class FileShader(ShaderBase):
     def __init__(self, vertex='', fragment='', tess_control='', tess_evaluation=''):
         ShaderBase.__init__(self)

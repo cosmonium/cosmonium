@@ -25,7 +25,6 @@ from panda3d.core import LVector3d, NodePath, OmniBoundingVolume
 from .. import settings
 from ..foundation import VisibleObject
 from ..parameters import ParametersGroup
-from ..shaders.base import AutoShader
 from ..shaders.lighting.scattering import NoScattering
 from ..shadows.manager import MultiShadows
 from .datasource import DataSourcesHandler
@@ -75,8 +74,6 @@ class Entity(VisibleObject):
         self.owner = None
         self.appearance = appearance
         self.set_shape(shape)
-        if shader is None:
-            shader = AutoShader()
         self.shader = shader
         self.clickable = clickable
         self.instance_ready = False
