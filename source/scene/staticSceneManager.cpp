@@ -23,6 +23,7 @@
 #include "directionalLight.h"
 #include "displayRegion.h"
 #include "graphicsOutput.h"
+#include "internalName.h"
 #include "perspectiveLens.h"
 #include "renderPass.h"
 #include "sceneAnchor.h"
@@ -129,6 +130,8 @@ void
 StaticSceneManager::build_scene(NodePath state, CameraHolder *camera_holder, SceneAnchorCollection visibles, SceneAnchorCollection resolved)
 {
   root.set_state(state.get_state());
+  // Used by the shaders to clip precisely the geometry against the near and far planes
+  root.set_shader_input(InternalName::make("region_near_far"), LVecBase2(near_plane, far_plane));
   root.set_light(fake_light);
   for (auto anchor : resolved) {
     auto lights = anchor->get_lights();

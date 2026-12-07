@@ -29,6 +29,7 @@
 #include "displayRegion.h"
 #include "geomNode.h"
 #include "graphicsOutput.h"
+#include "internalName.h"
 #include "perspectiveLens.h"
 #include "renderPass.h"
 #include "settings.h"
@@ -170,6 +171,8 @@ DynamicSceneManager::build_scene(NodePath state, CameraHolder *camera_holder, Sc
   root.set_state(state.get_state());
   CPT(InternalName) name = InternalName::make("midPlane");
   root.set_shader_input(name, LVecBase4(mid_plane));
+  // Used by the shaders to clip precisely the geometry against the near and far planes
+  root.set_shader_input(InternalName::make("region_near_far"), LVecBase2(near_plane, far_plane));
   root.set_light(fake_light);
 }
 

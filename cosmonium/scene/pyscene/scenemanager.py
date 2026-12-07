@@ -167,6 +167,8 @@ class StaticSceneManager(SceneManagerBase):
 
     def build_scene(self, state, camera_holder, visibles, resolved):
         self.root.set_state(state.get_state())
+        # Used by the shaders to clip precisely the geometry against the near and far planes
+        self.root.set_shader_input("region_near_far", (self.near_plane, self.far_plane))
         self.root.set_light(self.fake_ambient_np)
         for anchor in resolved:
             for light in anchor.lights:
@@ -284,6 +286,8 @@ class DynamicSceneManager(SceneManagerBase):
     def build_scene(self, state, camera_holder, visibles, resolved):
         self.root.set_state(state.get_state())
         self.root.setShaderInput("midPlane", self.midPlane)
+        # Used by the shaders to clip precisely the geometry against the near and far planes
+        self.root.set_shader_input("region_near_far", (self.near_plane, self.far_plane))
         self.root.set_light(self.fake_ambient_np)
 
     def ls(self):

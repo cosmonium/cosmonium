@@ -20,7 +20,6 @@
 
 from panda3d.core import (
     Geom,
-    GeomLines,
     GeomNode,
     GeomVertexData,
     GeomVertexFormat,
@@ -37,11 +36,12 @@ from ...appearances import ModelAppearance
 from ...astro.orbits import FixedPosition
 from ...bodyclass import bodyClasses
 from ...foundation import VisibleObject
-from ...shaders.lighting.flat import FlatLightingModel
-from ...shaders.lighting.smoothline import SmoothLineLightingModel
+from ...shaders.geometry.wideline import WideLineGeometryControl
+from ...shaders.lighting.wideline import WideLineLightingModel
 from ...shaders.rendering import RenderingShader
 from ...shaders.vertex_control.spread_object import LargeObjectVertexControl
-from ...utils import TransparencyBlend, srgb_to_linear
+from ...utils import TransparencyBlend, srgb_to_linear, srgb_to_linear_channel
+from .lines import LineStrips
 
 
 class Orbit(VisibleObject):
@@ -57,6 +57,7 @@ class Orbit(VisibleObject):
         self.orbit = self.find_orbit(self.anchor)
         self.color = None
         self.fade = 0.0
+        self.geom_time = None
         if not self.orbit:
             print("No orbit for", self.get_name())
             self.visible = False
@@ -69,20 +70,28 @@ class Orbit(VisibleObject):
 
     @classmethod
     def create_shader(cls):
-        cls.appearance = ModelAppearance(attribute_color=True)
+        # The color of the orbit is the flat color of the node
+        cls.appearance = ModelAppearance(vertex_color=False, attribute_color=True)
         cls.appearance.transparency = True
-        cls.appearance.transparency_blend = TransparencyBlend.TB_Additive
+        # The line keeps its color over bright objects, and overlapping lines do not saturate
+        cls.appearance.transparency_blend = TransparencyBlend.TB_PremultipliedAlpha
         cls.appearance.transparency_level = 0
         if settings.use_depth_scaling:
             vertex_control = LargeObjectVertexControl()
         else:
             vertex_control = None
-        if settings.use_smooth_lines:
-            lighting_model = SmoothLineLightingModel()
-        else:
-            lighting_model = FlatLightingModel()
-        cls.shader = RenderingShader(lighting_model=lighting_model, vertex_control=vertex_control)
+        lighting_model = WideLineLightingModel(cls.appearance.transparency_blend, glow_mode=settings.orbit_glow)
+        geometry_control = WideLineGeometryControl(enable_fade=False, adjacency=True)
+        cls.shader = RenderingShader(
+            lighting_model=lighting_model, vertex_control=vertex_control, geometry_control=geometry_control
+        )
         cls.shader.create(None, cls.appearance)
+
+    def get_instance_color(self):
+        color = srgb_to_linear(self.color)
+        # The fade is applied through the alpha channel, so the line becomes transparent instead of dark
+        color[3] *= srgb_to_linear_channel(self.fade)
+        return color
 
     def check_settings(self):
         if self.anchor.body_class is None:
@@ -106,52 +115,69 @@ class Orbit(VisibleObject):
             # TODO: Orbit color is owned by body
             self.color = self.anchor.body.get_orbit_color()
         if self.instance:
-            self.instance.setColor(srgb_to_linear(self.color * self.fade))
+            self.instance.setColor(self.get_instance_color())
 
-    def create_instance(self):
-        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3(), Geom.UHStatic)
-        self.vertexWriter = GeomVertexWriter(self.vertexData, 'vertex')
-        delta = self.anchor.parent.get_local_position()
+    def is_closed(self):
+        return self.orbit.is_periodic() and self.orbit.is_closed()
+
+    def get_sampling(self, time):
+        """
+        Return the time of the first point and the time step between the points of the orbit.
+        """
         if self.orbit.is_periodic():
-            epoch = self.context.time.time_full - self.orbit.period / 2
-            step = self.orbit.period / (self.nbOfPoints - 1)
+            if self.is_closed():
+                # The last point is linked back to the first one, the body is on the first point
+                return time, self.orbit.period / self.nbOfPoints
+            else:
+                return time - self.orbit.period, self.orbit.period / (self.nbOfPoints - 1)
         else:
             # TODO: Properly calculate orbit start and end time
             epoch = self.orbit.get_time_of_perihelion() - self.orbit.period * 5.0
-            step = self.orbit.period * 10.0 / (self.nbOfPoints - 1)
+            return epoch, self.orbit.period * 10.0 / (self.nbOfPoints - 1)
+
+    def write_points(self, writer):
+        self.geom_time = self.context.time.time_full
+        epoch, step = self.get_sampling(self.geom_time)
+        delta = self.anchor.parent.get_local_position()
         for i in range(self.nbOfPoints):
             time = epoch + step * i
             pos = self.orbit.get_local_position_at(time) - delta
-            self.vertexWriter.addData3f(*pos)
-        self.lines = GeomLines(Geom.UHStatic)
-        for i in range(self.nbOfPoints - 1):
-            self.lines.addVertex(i)
-            self.lines.addVertex(i + 1)
-        if self.orbit.is_periodic() and self.orbit.is_closed():
-            self.lines.addVertex(self.nbOfPoints - 1)
-            self.lines.addVertex(0)
+            writer.set_data3f(*pos)
+
+    def create_instance(self):
+        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3(), Geom.UHStatic)
+        self.vertexData.unclean_set_num_rows(self.nbOfPoints)
+        self.write_points(GeomVertexWriter(self.vertexData, 'vertex'))
+        strips = LineStrips()
+        strips.add_strip(0, self.nbOfPoints, closed=self.is_closed())
+        # The adjacent points are used to join the segments together
+        self.lines = strips.make_primitive()
         self.geom = Geom(self.vertexData)
         self.geom.addPrimitive(self.lines)
         self.node = GeomNode(self.anchor.get_ascii_name() + '-orbit')
-        self.node.addGeom(self.geom)
+        self.node.add_geom(self.geom)
         self.instance = NodePath(self.node)
-        self.instance.setCollideMask(GeomNode.getDefaultCollideMask())
-        if settings.use_smooth_lines:
-            self.instance.setRenderModeThickness(settings.orbit_smooth_thickness)
-            self.instance.set_shader_input(
-                "line_parameters", (settings.orbit_smooth_width, settings.orbit_smooth_blend)
-            )
-            self.instance.set_depth_write(False)
-            self.instance.set_transparency(True)
-        else:
-            self.instance.setRenderModeThickness(settings.orbit_thickness)
+        self.instance.set_collide_mask(GeomNode.getDefaultCollideMask())
+        self.instance.set_shader_input(
+            "wide_line_parameters",
+            (
+                settings.orbit_line_width,
+                settings.orbit_glow_intensity if settings.orbit_glow else 0.0,
+                settings.orbit_glow_radius if settings.orbit_glow else 0.0,
+                settings.orbit_glow_coverage,
+            ),
+        )
+        # The quads are generated facing the camera, they must not be culled if the transform is mirrored
+        self.instance.set_two_sided(True)
+        self.instance.set_depth_write(False)
+        self.instance.set_transparency(True)
         if settings.color_picking and self.anchor.oid_color is not None:
             self.instance.set_shader_input("color_picking", self.anchor.oid_color)
-        self.instance.reparentTo(self.anchor.parent.scene_anchor.unshifted_instance)
+        self.instance.reparent_to(self.anchor.parent.scene_anchor.unshifted_instance)
         if self.color is None:
             # TODO: Orbit color is owned by body
             self.color = self.anchor.body.get_orbit_color()
-        self.instance.setColor(srgb_to_linear(self.color * self.fade))
+        self.instance.set_color(self.get_instance_color())
         self.instance_ready = True
         if self.shader is None:
             self.create_shader()
@@ -159,27 +185,14 @@ class Orbit(VisibleObject):
         self.appearance.apply(self, self.instance)
         TransparencyBlend.apply(self.appearance.transparency_blend, self.instance)
         self.instance.node().setBounds(OmniBoundingVolume())
-        self.instance.node().setFinal(True)
+        self.instance.node().set_final(True)
         self.instance.hide(self.AllCamerasMask)
         self.instance.show(self.default_camera_mask)
 
     def update_geom(self):
         geom = self.node.modify_geom(0)
         vdata = geom.modify_vertex_data()
-        vwriter = GeomVertexRewriter(vdata, InternalName.get_vertex())
-        # TODO: refactor with above code !!!
-        delta = self.anchor.parent.get_local_position()
-        if self.orbit.is_periodic():
-            epoch = self.context.time.time_full - self.orbit.period
-            step = self.orbit.period / (self.nbOfPoints - 1)
-        else:
-            # TODO: Properly calculate orbit start and end time
-            epoch = self.orbit.get_time_of_perihelion() - self.orbit.period * 5.0
-            step = self.orbit.period * 10.0 / (self.nbOfPoints - 1)
-        for i in range(self.nbOfPoints):
-            time = epoch + step * i
-            pos = self.orbit.get_local_position_at(time) - delta
-            vwriter.setData3f(*pos)
+        self.write_points(GeomVertexRewriter(vdata, InternalName.get_vertex()))
 
     def check_visibility(self, frustum, pixel_size):
         if (
@@ -197,7 +210,7 @@ class Orbit(VisibleObject):
             self.visible = size > settings.orbit_fade
             self.fade = min(1.0, max(0.0, (size - settings.orbit_fade) / settings.orbit_fade))
             if self.color is not None and self.instance is not None:
-                self.instance.setColor(srgb_to_linear(self.color * self.fade))
+                self.instance.setColor(self.get_instance_color())
         else:
             self.visible = False
 

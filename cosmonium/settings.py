@@ -54,7 +54,6 @@ stereo_swap_eyes = False
 use_pbr = False
 use_srgb = True
 use_assimp = True
-use_smooth_lines = True
 
 deferred = False
 deferred_split = False
@@ -194,10 +193,16 @@ show_orbits = False
 show_labels = True
 orbit_fade = 20
 label_fade = 20
-orbit_thickness = 0.6
-orbit_smooth_thickness = 3
-orbit_smooth_width = 1.5
-orbit_smooth_blend = 1.5
+# Width of the line core in pixels
+orbit_line_width = 0.8
+orbit_glow = True
+# Brightness of the glow at the centre of the line, relative to the line core
+orbit_glow_intensity = 0.5
+# Extent of the glow beyond the line core in pixels
+orbit_glow_radius = 4.0
+# How much the glow hides the objects behind the orbit, from 0 (the glow is added to them, shifting their hue)
+# to 1 (the glow covers them, darkening them)
+orbit_glow_coverage = 1.0
 
 grid_thickness = 0.5
 

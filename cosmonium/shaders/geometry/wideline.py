@@ -18,7 +18,11 @@
 #
 
 
+from ... import settings
 from .base import GeometryControl
+
+# Radius in pixels of the antialiasing filter of the line core, the quads must cover it.
+WIDE_LINE_AA_RADIUS = 1.0
 
 
 class WideLineGeometryControl(GeometryControl):
@@ -26,23 +30,52 @@ class WideLineGeometryControl(GeometryControl):
 
     This component contributes to three shader stages:
     - Vertex shader: passes per-vertex fade values through to the geometry shader.
-    - Geometry shader: expands line segments into screen-aligned quads with
-      near-plane clipping and per-pixel line coordinates.
-    - Fragment shader: declares the inputs produced by the geometry shader
-      (geom_color, line_coord, line_fade).
+    - Geometry shader: clips the segments against the view frustum, then expands them
+      into screen-aligned quads with per-pixel line coordinates.
+    - Fragment shader: computes line_distance, the distance in pixels from the fragment to
+      the line, used by the lighting model.
+
+    The segments are clipped in homogeneous clip space against the near plane and against
+    the side planes of a slightly enlarged frustum, before the perspective division.
+
+    When adjacency is enabled, the input primitive must be lines with adjacency and the segments
+    of the line strip are joined together.
+    The quad of a segment is extended beyond its ends to cover the joints, but each pixel is
+    kept only by the closest of consecutive segments, and the distance is measured to the
+    segment, not to its supporting line. The joints are thus round on the outer side, and
+    there is no overlap nor gap, whatever the angle between the segments and their length.
+    The ends of the segments without neighbour (the ends of an open line strip or all the
+    ends without adjacency), are round.
+
+    The segments are also clipped against the near and far planes of the scene, or of the depth
+    region when the scene is split in depth regions, using the eye depth. The depth in clip space
+    is not precise enough near the far plane of a region with a large far/near ratio, the GPU would
+    clip the segment at a slightly different depth than the next region, leaving a gap in the line.
+
+    Shader uniforms:
+    - vec2 win_size: size of the render target in pixels.
+    - vec2 region_near_far: near and far distances of the scene or of the depth region, the far
+      distance can be infinite.
+    - vec4 wide_line_parameters:
+        .x = width (core line width in pixels)
+        .z = glow_radius (extent of the glow beyond the core edge, in pixels)
+      The other components may be used by the lighting model.
     """
 
-    def __init__(self, enable_fade: bool = True):
+    def __init__(self, enable_fade: bool = True, adjacency: bool = False):
         GeometryControl.__init__(self)
         self.enable_fade = enable_fade
+        self.adjacency = adjacency
 
     def get_id(self):
         base = "wlgc"
+        if self.adjacency:
+            base += "-adj"
         if self.enable_fade:
             base += "-fade"
         return base
 
-    # -- Vertex shader contributions (passed through to geometry shader) --
+    # Vertex shader contributions
 
     def vertex_inputs(self, code):
         if self.enable_fade:
@@ -56,31 +89,65 @@ class WideLineGeometryControl(GeometryControl):
         if self.enable_fade:
             code.append("vertex_fade = fade;")
 
-    # -- Fragment shader contributions (inputs from geometry shader outputs) --
+    # Fragment shader contributions
 
     def fragment_inputs(self, code):
-        code.append("noperspective in vec4 geom_color;")
-        code.append("noperspective in vec2 line_coord;")
+        code.append("""
+// line_coord: position of the fragment relative to the start of the segment, in screen pixels
+//   .x: along the segment, .y: signed distance across the segment
+noperspective in vec2 line_coord;
+// Length of the segment in screen pixels
+flat in float line_length;
+// Other end of the neighbour segments, in the segment frame, or the segment joint if there is no neighbour
+//   .xy: previous segment, .zw: next segment
+flat in vec4 line_neighbours;
+""")
         if self.enable_fade:
             code.append("noperspective in float line_fade;")
 
-    # -- Geometry shader contributions --
+    def fragment_extra(self, code):
+        code.append("""
+// Distance from the point p to the segment [a, b]
+float line_segment_distance(vec2 p, vec2 a, vec2 b) {
+    vec2 ab = b - a;
+    float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-12), 0.0, 1.0);
+    return length(p - a - t * ab);
+}
+""")
+
+    def fragment_shader(self, code):
+        code.append("""
+    // Distance in pixels from the fragment to the segment
+    vec2 line_end = vec2(line_length, 0.0);
+    float line_distance = line_segment_distance(line_coord, vec2(0.0), line_end);
+    // Keep the fragment only if this segment is the closest of its neighbours, a missing neighbour is
+    // indicated by its other end being the joint itself.
+    // Otherwise the fragment is rendered by the other segment.
+    if (line_neighbours.xy != vec2(0.0)
+        && line_distance > line_segment_distance(line_coord, vec2(0.0), line_neighbours.xy)) discard;
+    if (line_neighbours.zw != line_end
+        && line_distance >= line_segment_distance(line_coord, line_end, line_neighbours.zw)) discard;
+""")
+
+    # Geometry shader contributions
 
     def geometry_layout(self, code):
-        code.append("layout(lines) in;")
+        if self.adjacency:
+            code.append("layout(lines_adjacency) in;")
+        else:
+            code.append("layout(lines) in;")
         code.append("layout(triangle_strip, max_vertices=4) out;")
 
     def geometry_uniforms(self, code):
         code.append("""
 uniform vec2 win_size;
-// wide_line_parameters: .x=unused, .y=unused, .z=unused, .w=halo_expansion_px
+// wide_line_parameters: .x=width_px, .y=unused, .z=glow_radius_px, .w=unused
 uniform vec4 wide_line_parameters;
+// Near and far distances of the scene or of the depth region, the far distance can be infinite
+uniform vec2 region_near_far;
 """)
 
     def geometry_inputs(self, code):
-        code.append("""
-in vec4 vertex_color[];
-""")
         if self.enable_fade:
             code.append("""
 // Fade value per vertex (0.0 = fully transparent, 1.0 = fully opaque)
@@ -89,10 +156,14 @@ in float vertex_fade[];
 
     def geometry_outputs(self, code):
         code.append("""
-noperspective out vec4 geom_color;
-// line_coord.y: signed distance from line centre in screen pixels
-//   (negative = one side, positive = other side)
+// line_coord: position of the fragment relative to the start of the segment, in screen pixels
+//   .x: along the segment, .y: signed distance across the segment
 noperspective out vec2 line_coord;
+// Length of the segment in screen pixels
+flat out float line_length;
+// Other end of the neighbour segments, in the segment frame, or the segment joint if there is no neighbour
+//   .xy: previous segment, .zw: next segment
+flat out vec4 line_neighbours;
 """)
         if self.enable_fade:
             code.append("""
@@ -100,110 +171,176 @@ noperspective out vec2 line_coord;
 noperspective out float line_fade;
 """)
 
-    def geometry_shader(self, code):
+    def geometry_extra(self, code):
+        # With inverse z, the depth in normalized device coordinates is between 0 and 1 instead of -1 and 1
+        code.append("const float NDC_DEPTH_MIN = %s;" % ("0.0" if settings.use_inverse_z else "-1.0"))
+        code.append("const float AA_RADIUS = %g;" % WIDE_LINE_AA_RADIUS)
         code.append("""
-    // Get line endpoints in clip space
-    vec4 p0_clip = gl_in[0].gl_Position;
-    vec4 p1_clip = gl_in[1].gl_Position;
+// Convert clip space coordinates to screen space coordinates.
+vec2 clip_to_screen(vec4 p) {
+    return (p.xy / p.w * 0.5 + 0.5) * win_size;
+}
 
-    // Near plane clipping
-    float near_threshold = 1e-6;
+// Depth of a point inside the near and far planes in normalized device coordinates.
+float inside_ndc_depth(vec4 p) {
+    return clamp(p.z / p.w, NDC_DEPTH_MIN, 1.0);
+}
 
-    bool p0_behind = p0_clip.w < near_threshold;
-    bool p1_behind = p1_clip.w < near_threshold;
-
-    if (p0_behind && p1_behind) { return; }
-
-    vec4 color0 = vertex_color[0];
-    vec4 color1 = vertex_color[1];
-""")
-        if self.enable_fade:
-            code.append("    float fade0 = vertex_fade[0];")
-            code.append("    float fade1 = vertex_fade[1];")
-
-        code.append("""
-    // Clip line segment against near plane if one endpoint is behind the camera.
-    // Disabled as there is no visual gain.
-    if (false && (p0_behind || p1_behind)) {
-        float t = (near_threshold - p0_clip.w) / (p1_clip.w - p0_clip.w);
-        t = clamp(t, 0.0, 1.0);
-        vec4 p_clipped = mix(p0_clip, p1_clip, t);
-        p_clipped.w = near_threshold;
-        if (p0_behind) {
-            p0_clip = p_clipped;
-            color0 = mix(color0, color1, t);
-""")
-        if self.enable_fade:
-            code.append("            fade0 = mix(fade0, fade1, t);")
-        code.append("""
-        } else {
-            p1_clip = p_clipped;
-            color1 = mix(color0, color1, t);
-""")
-        if self.enable_fade:
-            code.append("            fade1 = mix(fade0, fade1, t);")
-        code.append("""
+// Clip the segment [p0, p1] against the near and far distances and the side planes of the frustum,
+// enlarged by the guard factors. The kept part of the segment is [t0, t1].
+// Returns false if the segment is fully outside the frustum.
+bool clip_segment(vec4 p0, vec4 p1, vec2 guard, vec2 near_far, out float t0, out float t1) {
+    t0 = 0.0;
+    t1 = 1.0;
+    // The clip space w is the distance along the view axis.
+    // As the near distance is strictly positive, the perspective division is always possible.
+    float d0[6] = float[6](
+        p0.w - near_far.x, near_far.y - p0.w,
+        guard.x * p0.w - p0.x, guard.x * p0.w + p0.x,
+        guard.y * p0.w - p0.y, guard.y * p0.w + p0.y);
+    float d1[6] = float[6](
+        p1.w - near_far.x, near_far.y - p1.w,
+        guard.x * p1.w - p1.x, guard.x * p1.w + p1.x,
+        guard.y * p1.w - p1.y, guard.y * p1.w + p1.y);
+    for (int i = 0; i < 6; ++i) {
+        if (d0[i] < 0.0 && d1[i] < 0.0) {
+            return false;
+        }
+        if (d0[i] < 0.0) {
+            t0 = max(t0, d0[i] / (d0[i] - d1[i]));
+        } else if (d1[i] < 0.0) {
+            t1 = min(t1, d0[i] / (d0[i] - d1[i]));
         }
     }
+    return t0 < t1;
+}
 
-    vec2 p0_ndc = p0_clip.xy / p0_clip.w;
-    vec2 p1_ndc = p1_clip.xy / p1_clip.w;
+// Screen vector from the joint to the other end of a neighbour segment.
+// The joint must be in front of the camera, the other point can be behind it, in that case the
+// neighbour is extended far away on the screen line of its visible part.
+// Returns false if the neighbour segment is degenerated on screen.
+bool neighbour_segment(vec4 joint, vec4 other, out vec2 delta) {
+    bool behind = other.w < 0.5 * joint.w;
+    if (behind) {
+        // Replace the other point by a point of the segment in front of the camera,
+        // the projected segment is still on the same screen line.
+        other = mix(joint, other, 0.5 * joint.w / (joint.w - other.w));
+    }
+    delta = clip_to_screen(other) - clip_to_screen(joint);
+    float delta_length = length(delta);
+    if (delta_length < 1e-3) {
+        delta = vec2(0.0);
+        return false;
+    }
+    if (behind) {
+        delta *= 1e6 / delta_length;
+    }
+    return true;
+}
+""")
 
-    vec2 p0_screen = (p0_ndc + vec2(1.0)) * 0.5 * win_size;
-    vec2 p1_screen = (p1_ndc + vec2(1.0)) * 0.5 * win_size;
+    def geometry_shader(self, code):
+        if self.adjacency:
+            code.append("""
+    vec4 p_prev = gl_in[0].gl_Position;
+    vec4 p0_clip = gl_in[1].gl_Position;
+    vec4 p1_clip = gl_in[2].gl_Position;
+    vec4 p_next = gl_in[3].gl_Position;
+""")
+            if self.enable_fade:
+                code.append("    float fade0 = vertex_fade[1];")
+                code.append("    float fade1 = vertex_fade[2];")
+        else:
+            code.append("""
+    vec4 p0_clip = gl_in[0].gl_Position;
+    vec4 p1_clip = gl_in[1].gl_Position;
+""")
+            if self.enable_fade:
+                code.append("    float fade0 = vertex_fade[0];")
+                code.append("    float fade1 = vertex_fade[1];")
+        code.append("""
+    // Core half-width plus glow and antialiasing margin in screen pixels
+    float core_half_px = 0.5 * max(wide_line_parameters.x, 1.0);
+    float total_half_px = core_half_px + max(wide_line_parameters.z, AA_RADIUS);
 
-    vec2 line_delta = p1_screen - p0_screen;
-    float line_length = length(line_delta);
-    if (line_length <= 0) { return; }
+    // The guard band ensures that the quad of a segment clipped by a side plane is not visible.
+    vec2 guard = vec2(1.0) + 2.0 * (total_half_px + 2.0) / win_size;
 
-    vec2 line_dir  = line_delta / line_length;
+    // Line parameters of the visible part of the segment.
+    float t0, t1;
+    if (!clip_segment(p0_clip, p1_clip, guard, region_near_far, t0, t1)) {
+        // Whole segment is outside the frustum, discard it
+        return;
+    }
+
+    vec4 c0 = mix(p0_clip, p1_clip, t0);
+    vec4 c1 = mix(p0_clip, p1_clip, t1);
+    vec2 s0 = clip_to_screen(c0);
+    vec2 s1 = clip_to_screen(c1);
+
+    vec2 line_delta = s1 - s0;
+    float segment_length = length(line_delta);
+    if (segment_length < 1e-3) {
+        // Segment is too short, discard it
+        return;
+    }
+
+    // Perpendicular vector to the segment, in screen coordinates
+    vec2 line_dir  = line_delta / segment_length;
     vec2 line_perp = vec2(-line_dir.y, line_dir.x);
 
-    // Core half-width in screen pixels
-    float core_half_px = wide_line_parameters.x * 0.5;
-    // Halo expansion pre-computed by the caller and stored in .w
-    float total_half_px = core_half_px + wide_line_parameters.w;
-
-    vec2 offset_screen = line_perp * total_half_px;
-    vec2 offset_ndc    = offset_screen / (win_size * 0.5);
-
-    // line_coord.y carries the signed distance from centre in SCREEN PIXELS.
-
-    gl_Position = vec4((p0_ndc - offset_ndc) * p0_clip.w, p0_clip.z, p0_clip.w);
-    geom_color = color0;
-    line_coord = vec2(0.0, -total_half_px);
+    // Other end of the neighbour segments relative to the segment ends, none by default.
+    vec2 prev_delta = vec2(0.0);
+    vec2 next_delta = vec2(0.0);
+    // Extension of the quad beyond the ends of the segment, to cover the round joints and caps.
+    // A clipped end is outside of the screen and does not need it.
+    float start_extension = t0 == 0.0 ? total_half_px : 0.0;
+    float end_extension = t1 == 1.0 ? total_half_px : 0.0;
 """)
-        if self.enable_fade:
-            code.append("    line_fade = fade0;")
-
+        if self.adjacency:
+            code.append("""
+    // Joints with the neighbour segments, only where the segment is not clipped.
+    if (t0 == 0.0) {
+        neighbour_segment(p0_clip, p_prev, prev_delta);
+    }
+    if (t1 == 1.0) {
+        neighbour_segment(p1_clip, p_next, next_delta);
+    }
+""")
         code.append("""
-    EmitVertex();
+    // Neighbour segments in the frame of the segment
+    vec2 local_prev = vec2(dot(prev_delta, line_dir), dot(prev_delta, line_perp));
+    vec2 local_next = vec2(segment_length + dot(next_delta, line_dir), dot(next_delta, line_perp));
 
-    gl_Position = vec4((p0_ndc + offset_ndc) * p0_clip.w, p0_clip.z, p0_clip.w);
-    geom_color = color0;
-    line_coord = vec2(0.0,  total_half_px);
+    vec2 start_screen = s0 - line_dir * start_extension;
+    vec2 end_screen = s1 + line_dir * end_extension;
+    vec2 offset = line_perp * total_half_px;
+    vec2 corner_ndc;
+    // The segment is already clipped against the near and far planes.
+    float depth0 = inside_ndc_depth(c0);
+    float depth1 = inside_ndc_depth(c1);
 """)
         if self.enable_fade:
-            code.append("    line_fade = fade0;")
-
-        code.append("""
-    EmitVertex();
-
-    gl_Position = vec4((p1_ndc - offset_ndc) * p1_clip.w, p1_clip.z, p1_clip.w);
-    geom_color = color1;
-    line_coord = vec2(1.0, -total_half_px);
+            code.append("""
+    float line_fade0 = mix(fade0, fade1, t0);
+    float line_fade1 = mix(fade0, fade1, t1);
 """)
-        if self.enable_fade:
-            code.append("    line_fade = fade1;")
-
-        code.append("""
-    EmitVertex();
-
-    gl_Position = vec4((p1_ndc + offset_ndc) * p1_clip.w, p1_clip.z, p1_clip.w);
-    geom_color = color1;
-    line_coord = vec2(1.0,  total_half_px);
-""")
-        if self.enable_fade:
-            code.append("    line_fade = fade1;")
-        code.append("    EmitVertex();")
+        # The quad is emitted counter-clockwise on screen so it is not removed by face culling.
+        # Note: The quad is flat on screen and its depth is linear in screen space, so its corners are emitted with
+        # w = 1. With very different w at both ends, some drivers do not interpolate the line coordinates
+        # linearly in screen space, even if they are declared noperspective, which breaks the line.
+        for point, screen, along, sign in (
+            ('0', 'start_screen', '-start_extension', '+'),
+            ('0', 'start_screen', '-start_extension', '-'),
+            ('1', 'end_screen', 'segment_length + end_extension', '+'),
+            ('1', 'end_screen', 'segment_length + end_extension', '-'),
+        ):
+            code.append(f"    corner_ndc = ({screen} {sign} offset) / win_size * 2.0 - 1.0;")
+            code.append(f"    gl_Position = vec4(corner_ndc, depth{point}, 1.0);")
+            code.append(f"    line_coord = vec2({along}, {sign}total_half_px);")
+            code.append("    line_length = segment_length;")
+            code.append("    line_neighbours = vec4(local_prev, local_next);")
+            if self.enable_fade:
+                code.append(f"    line_fade = line_fade{point};")
+            code.append("    EmitVertex();")
         code.append("    EndPrimitive();")
