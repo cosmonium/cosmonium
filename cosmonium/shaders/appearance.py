@@ -81,6 +81,8 @@ class TextureAppearance(ShaderAppearance):
             config += "t"
             if self.transparency_blend == TransparencyBlend.TB_None:
                 config += "b"
+            elif self.transparency_blend == TransparencyBlend.TB_PremultipliedAlpha:
+                config += "p"
         if self.has_metalroughness:
             config += 'mr'
         if self.has_nightscale:
@@ -120,8 +122,11 @@ class TextureAppearance(ShaderAppearance):
         if self.has_emission:
             code.append("emission_color = %s;" % self.data.get_source_for('emission'))
         if self.has_transparency:
-            # TODO: technically binary transparency is alpha strictly lower than .5
-            code.append("if (surface_color.a <= transparency_level) discard;")
+            # With premultiplied alpha, an alpha value equal to 0 only means the fragment does not hide the background,
+            # its color is still added to it.
+            if self.transparency_blend != TransparencyBlend.TB_PremultipliedAlpha:
+                # TODO: technically binary transparency is alpha strictly lower than .5
+                code.append("if (surface_color.a <= transparency_level) discard;")
             if self.transparency_blend == TransparencyBlend.TB_None:
                 code.append("surface_color.a = 1.0;")
         if self.has_normal:

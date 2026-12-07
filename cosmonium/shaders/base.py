@@ -21,7 +21,7 @@
 import hashlib
 import os
 
-from panda3d.core import Shader
+from panda3d.core import Shader, ShaderAttrib
 
 from .. import settings
 from ..cache import create_path_for
@@ -66,6 +66,13 @@ class ShaderBase(object):
             return
         if self.shader is not None:
             instance.set_shader(self.shader)
+            # The shaders discard the transparent fragments themselves, if needed. Without this flag, any
+            # transparency attrib enables the legacy alpha test with a compatibility profile, which discards
+            # the fragments with an alpha value equal to 0, even if they still contribute to the color
+            # (premultiplied alpha or additive blending).
+            # TODO: To remove when we switch to a core profile.
+            attrib = instance.get_attrib(ShaderAttrib)
+            instance.set_attrib(attrib.set_flag(ShaderAttrib.F_subsume_alpha_test, True))
         else:
             print("ERROR: Applying a non created shader")
 
