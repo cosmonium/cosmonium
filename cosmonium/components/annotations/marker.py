@@ -22,8 +22,9 @@ from panda3d.core import LPoint3d, LVector3, LVector3d, NodePath, OmniBoundingVo
 
 from ... import settings
 from ...foundation import VisibleObject
-from ...geometry.marker import build_marker_geom
+from ...geometry.marker import build_marker_geom, is_filled_marker
 from ...utils import srgb_to_linear
+from .lines import FlatLinesShader
 
 
 class ObjectMarker(VisibleObject):
@@ -37,7 +38,9 @@ class ObjectMarker(VisibleObject):
     Everything the marker needs is read from the anchor of the object.
     """
 
+    lines_shader = None
     default_camera_mask = VisibleObject.AnnotationCameraFlag
+    line_width = 2
 
     def __init__(self, name, marker_source, color, size, symbol, label, occludable):
         """
@@ -64,27 +67,38 @@ class ObjectMarker(VisibleObject):
         # Dummy node used for orientation
         self.look_at = None
 
-    def create_instance(self):
-        geom_node = build_marker_geom(self.marker_source.get_ascii_name() + '-marker', self.symbol)
+    @classmethod
+    def create_shader(cls):
+        cls.lines_shader = FlatLinesShader()
 
-        self.marker_instance = NodePath(geom_node)
-        self.marker_instance.setRenderModeThickness(2)
-        self.marker_instance.setColor(srgb_to_linear(self.color))
-        self.marker_instance.set_depth_write(True)
+    def create_instance(self):
+        name = self.marker_source.get_ascii_name() + '-marker'
+        if is_filled_marker(self.symbol):
+            geom_node = build_marker_geom(name, self.symbol)
+            self.marker_instance = NodePath(geom_node)
+            self.marker_instance.set_color(srgb_to_linear(self.color))
+            self.marker_instance.set_depth_write(True)
+        else:
+            if self.lines_shader is None:
+                self.create_shader()
+            geom_node = build_marker_geom(name, self.symbol)
+            self.marker_instance = NodePath(geom_node)
+            self.marker_instance.set_color(srgb_to_linear(self.color))
+            self.lines_shader.apply(self, self.marker_instance, self.line_width)
         if not self.occludable:
             self.marker_instance.set_depth_test(False)
 
         self.instance = NodePath('marker-holder')
-        self.marker_instance.reparentTo(self.instance)
-        self.instance.reparentTo(self.scene_anchor.unshifted_instance)
+        self.marker_instance.reparent_to(self.instance)
+        self.instance.reparent_to(self.scene_anchor.unshifted_instance)
         self.instance_ready = True
-        self.instance.node().setBounds(OmniBoundingVolume())
-        self.instance.node().setFinal(True)
+        self.instance.node().set_bounds(OmniBoundingVolume())
+        self.instance.node().set_final(True)
         self.instance.set_light_off(1)
         self.instance.hide(self.AllCamerasMask)
         self.instance.show(self.default_camera_mask)
 
-        self.look_at = self.instance.attachNewNode("dummy")
+        self.look_at = self.instance.attach_new_node("dummy")
 
     def check_visibility(self, frustum, pixel_size):
         self.visible = self.marker_source.visible or self.marker_source.resolved

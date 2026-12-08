@@ -23,7 +23,6 @@ from math import atan2, cos, sin
 from direct.showbase.PythonUtil import clamp
 from panda3d.core import (
     Geom,
-    GeomLines,
     GeomNode,
     GeomVertexData,
     GeomVertexFormat,
@@ -37,21 +36,19 @@ from panda3d.core import (
 )
 
 from ... import settings
-from ...appearances import ModelAppearance
 from ...astro import units
 from ...astro.astro import position_to_equatorial
 from ...astro.projection import InfinitePosition
 from ...bodyclass import bodyClasses
 from ...foundation import CompositeObject, VisibleObject
 from ...scene.sceneanchor import SceneAnchor
-from ...shaders.lighting.flat import FlatLightingModel
-from ...shaders.rendering import RenderingShader
-from ...utils import TransparencyBlend, srgb_to_linear
+from ...utils import srgb_to_linear
 from .background_label import BackgroundLabel
+from .lines import FlatLinesShader, LineStrips
 
 
 class Asterism(VisibleObject):
-    shader = None
+    lines_shader = None
 
     def __init__(self, name):
         VisibleObject.__init__(self, name)
@@ -65,13 +62,7 @@ class Asterism(VisibleObject):
 
     @classmethod
     def create_shader(cls):
-        cls.appearance = ModelAppearance()
-        cls.appearance.has_vertex_color = True
-        cls.appearance.has_material = False
-        cls.appearance.transparency_blend = TransparencyBlend.TB_Additive
-        cls.shader = RenderingShader(lighting_model=FlatLightingModel())
-        cls.shader.color_picking = False
-        cls.shader.create(None, cls.appearance)
+        cls.lines_shader = FlatLinesShader()
 
     def set_segments_list(self, segments):
         self.segments = segments
@@ -108,42 +99,31 @@ class Asterism(VisibleObject):
                 vwriter.setData3f(*position)
 
     def create_instance(self):
-        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3c4(), Geom.UHDynamic)
+        if self.lines_shader is None:
+            self.create_shader()
+        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3(), Geom.UHDynamic)
         self.vertexWriter = GeomVertexWriter(self.vertexData, 'vertex')
-        self.colorwriter = GeomVertexWriter(self.vertexData, 'color')
-        for segment in self.segments:
-            if len(segment) < 2:
-                continue
-            for _ in segment:
-                self.vertexWriter.addData3f(0, 0, 0)
-                self.colorwriter.addData4(srgb_to_linear(self.color))
-        self.lines = GeomLines(Geom.UHStatic)
+        strips = LineStrips()
         index = 0
         for segment in self.segments:
             if len(segment) < 2:
                 continue
-            for i in range(len(segment) - 1):
-                self.lines.addVertex(index)
-                self.lines.addVertex(index + 1)
-                self.lines.closePrimitive()
-                index += 1
-            index += 1
+            for _ in segment:
+                self.vertexWriter.add_data3f(0, 0, 0)
+            strips.add_strip(index, len(segment))
+            index += len(segment)
+        self.lines = self.lines_shader.make_primitive(strips)
         self.geom = Geom(self.vertexData)
-        self.geom.addPrimitive(self.lines)
+        self.geom.add_primitive(self.lines)
         self.node = GeomNode("asterism")
-        self.node.addGeom(self.geom)
+        self.node.add_geom(self.geom)
         self.instance = NodePath(self.node)
-        if self.shader is None:
-            self.create_shader()
-        self.appearance.apply(self, self.instance)
-        self.shader.apply(self.instance)
-        self.instance.setRenderModeThickness(settings.asterism_thickness)
-        self.instance.reparentTo(self.scene_anchor.unshifted_instance)
-        self.instance.setBin('background', settings.asterisms_depth)
-        self.instance.set_depth_write(False)
-        self.instance.node().setBounds(OmniBoundingVolume())
-        self.instance.node().setFinal(True)
-        TransparencyBlend.apply(self.appearance.transparency_blend, self.instance)
+        self.instance.set_color(srgb_to_linear(self.color))
+        self.lines_shader.apply(self, self.instance, settings.asterism_thickness)
+        self.instance.reparent_to(self.scene_anchor.unshifted_instance)
+        self.instance.set_bin('background', settings.asterisms_depth)
+        self.instance.node().set_bounds(OmniBoundingVolume())
+        self.instance.node().set_final(True)
         self.update_vertices()
 
     def check_visibility(self, frustum, pixel_size):
@@ -161,7 +141,8 @@ class Asterism(VisibleObject):
             observer_distance = LVector3d(self.context.observer.get_absolute_position()).length()
             # Fade out when the observer is between 1 and 2 times the fade distance
             fade = clamp(1.0 - (observer_distance - settings.asterism_fade) / settings.asterism_fade, 0.0, 1.0)
-            self.instance.setColorScale(fade, fade, fade, 1.0)
+            # The fade is applied through the alpha channel, so the lines become transparent instead of dark
+            self.instance.set_color_scale(1.0, 1.0, 1.0, fade)
         self.update_vertices()
 
 

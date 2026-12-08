@@ -20,7 +20,6 @@
 
 from panda3d.core import (
     Geom,
-    GeomLines,
     GeomNode,
     GeomVertexData,
     GeomVertexFormat,
@@ -34,16 +33,24 @@ from panda3d.core import (
 from ... import settings
 from ...foundation import VisibleObject
 from ...utils import srgb_to_linear
+from .lines import FlatLinesShader, LineStrips
 
 
 class RotationAxis(VisibleObject):
+    lines_shader = None
     default_camera_mask = VisibleObject.AnnotationCameraFlag
 
     def __init__(self, body):
         VisibleObject.__init__(self, body.get_ascii_name() + '-axis')
         self.body = body
 
+    @classmethod
+    def create_shader(cls):
+        cls.lines_shader = FlatLinesShader()
+
     def create_instance(self):
+        if self.lines_shader is None:
+            self.create_shader()
         self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3(), Geom.UHStatic)
         self.vertexWriter = GeomVertexWriter(self.vertexData, 'vertex')
         radius = 1.0
@@ -51,27 +58,25 @@ class RotationAxis(VisibleObject):
         north_pole = LPoint3d(0, 0, radius)
         south_pole = LPoint3d(0, 0, -radius)
         bottom = LPoint3d(0, 0, -radius * 1.25)
-        self.vertexWriter.addData3f(*top)
-        self.vertexWriter.addData3f(*north_pole)
-        self.vertexWriter.addData3f(*south_pole)
-        self.vertexWriter.addData3f(*bottom)
-        self.lines = GeomLines(Geom.UHStatic)
-        self.lines.addVertex(0)
-        self.lines.addVertex(1)
-        self.lines.addVertex(2)
-        self.lines.addVertex(3)
-        self.lines.closePrimitive()
+        self.vertexWriter.add_data3f(*top)
+        self.vertexWriter.add_data3f(*north_pole)
+        self.vertexWriter.add_data3f(*south_pole)
+        self.vertexWriter.add_data3f(*bottom)
+        strips = LineStrips()
+        strips.add_strip(0, 2)
+        strips.add_strip(2, 2)
+        self.lines = self.lines_shader.make_primitive(strips)
         self.geom = Geom(self.vertexData)
         self.geom.addPrimitive(self.lines)
         self.node = GeomNode(self.body.get_ascii_name() + '-axis')
         self.node.addGeom(self.geom)
         self.instance = NodePath(self.node)
-        self.instance.setRenderModeThickness(settings.axis_thickness)
-        self.instance.setColor(srgb_to_linear(self.body.get_orbit_color()))
-        self.instance.reparentTo(self.scene_anchor.unshifted_instance)
+        self.instance.set_color(srgb_to_linear(self.body.get_orbit_color()))
+        self.lines_shader.apply(self, self.instance, settings.axis_thickness)
+        self.instance.reparent_to(self.scene_anchor.unshifted_instance)
         self.instance.set_light_off(1)
-        self.instance.node().setBounds(OmniBoundingVolume())
-        self.instance.node().setFinal(True)
+        self.instance.node().set_bounds(OmniBoundingVolume())
+        self.instance.node().set_final(True)
         self.instance.hide(self.AllCamerasMask)
         self.instance.show(self.default_camera_mask)
 

@@ -25,9 +25,15 @@ shapes that can be rendered in the annotation pass.
 
 from math import cos, pi, sin
 
-from panda3d.core import Geom, GeomLines, GeomNode, GeomTriangles, GeomVertexData, GeomVertexFormat, GeomVertexWriter
+from panda3d.core import Geom, GeomNode, GeomTriangles, GeomVertexData, GeomVertexFormat, GeomVertexWriter
 
+from ..components.annotations.lines import LineStrips
 from ..components.annotations.marker_shape import MarkerShape
+
+
+def is_filled_marker(shape):
+    """Return True if the marker shape is filled, False if it made of line strips."""
+    return shape in (MarkerShape.DISK, MarkerShape.FILLEDSQUARE)
 
 
 def _write_points(vwriter, points):
@@ -40,41 +46,35 @@ def _write_points(vwriter, points):
     Returns:
         The base index of the first written vertex.
     """
-    base = vwriter.getWriteRow()
+    base = vwriter.get_write_row()
     for p in points:
-        vwriter.addData3f(*p)
+        vwriter.add_data3f(*p)
     return base
 
 
-def _add_loop(vwriter, prim, points):
+def _add_loop(vwriter, strips, points):
     """Add a closed loop of line segments.
 
     Args:
         vwriter: Vertex writer object.
-        prim: Geometry primitive object.
+        strips: LineStrips collecting the polylines.
         points: List of (x, y, z) tuples defining the loop.
     """
     base = _write_points(vwriter, points)
-    n = len(points)
-    for i in range(n):
-        prim.addVertex(base + i)
-        prim.addVertex(base + (i + 1) % n)
-    prim.closePrimitive()
+    strips.add_strip(base, len(points), closed=True)
 
 
-def _add_segments(vwriter, prim, segments):
+def _add_segments(vwriter, strips, segments):
     """Add a list of disjoint line segments, each given as (start, end) point tuples.
 
     Args:
         vwriter: Vertex writer object.
-        prim: Geometry primitive object.
+        strips: LineStrips collecting the polylines.
         segments: List of ((start_x, start_y, start_z), (end_x, end_y, end_z)) tuples.
     """
     for a, b in segments:
         base = _write_points(vwriter, [a, b])
-        prim.addVertex(base)
-        prim.addVertex(base + 1)
-        prim.closePrimitive()
+        strips.add_strip(base, 2)
 
 
 def _add_fan(vwriter, prim, center, rim_points):
@@ -89,10 +89,10 @@ def _add_fan(vwriter, prim, center, rim_points):
     base = _write_points(vwriter, [center] + list(rim_points))
     n = len(rim_points)
     for i in range(n):
-        prim.addVertex(base)
-        prim.addVertex(base + 1 + i)
-        prim.addVertex(base + 1 + (i + 1) % n)
-    prim.closePrimitive()
+        prim.add_vertex(base)
+        prim.add_vertex(base + 1 + i)
+        prim.add_vertex(base + 1 + (i + 1) % n)
+    prim.close_primitive()
 
 
 def build_marker_geom(name, shape):
@@ -112,11 +112,11 @@ def build_marker_geom(name, shape):
     vdata = GeomVertexData(name + '-vdata', fmt, Geom.UHStatic)
     vwriter = GeomVertexWriter(vdata, 'vertex')
 
-    filled = shape in (MarkerShape.DISK, MarkerShape.FILLEDSQUARE)
+    filled = is_filled_marker(shape)
     if filled:
         prim = GeomTriangles(Geom.UHStatic)
     else:
-        prim = GeomLines(Geom.UHStatic)
+        prim = LineStrips()
 
     if shape == MarkerShape.DIAMOND:
         _add_loop(vwriter, prim, [(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0)])
@@ -204,8 +204,10 @@ def build_marker_geom(name, shape):
         rim = [(cos(2 * pi * i / n), 0, sin(2 * pi * i / n)) for i in range(n)]
         _add_fan(vwriter, prim, (0, 0, 0), rim)
 
+    if not filled:
+        prim = prim.make_primitive()
     geom = Geom(vdata)
-    geom.addPrimitive(prim)
+    geom.add_primitive(prim)
     node = GeomNode(name)
-    node.addGeom(geom)
+    node.add_geom(geom)
     return node

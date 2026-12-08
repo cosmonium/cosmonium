@@ -20,8 +20,8 @@
 from math import cos, pi, sin
 
 from panda3d.core import (
+    ColorAttrib,
     Geom,
-    GeomLines,
     GeomNode,
     GeomVertexData,
     GeomVertexFormat,
@@ -29,26 +29,25 @@ from panda3d.core import (
     LQuaternion,
     NodePath,
     OmniBoundingVolume,
+    RenderState,
 )
 
 from ... import settings
-from ...appearances import ModelAppearance
 from ...foundation import VisibleObject
-from ...shaders.lighting.flat import FlatLightingModel
-from ...shaders.rendering import RenderingShader
 from ...utils import srgb_to_linear
+from .lines import FlatLinesShader, LineStrips
 
 
 class Grid(VisibleObject):
-    shader = None
+    lines_shader = None
     default_camera_mask = VisibleObject.AnnotationCameraFlag
 
     def __init__(self, name, orientation, color):
         VisibleObject.__init__(self, name)
-        self.nbOfPoints = 360
-        self.nbOfRings = 17
-        self.nbOfSectors = 24
-        self.points_to_remove = (self.nbOfPoints // (self.nbOfRings + 1)) // 2
+        self.nb_of_points = 360
+        self.nb_of_rings = 17
+        self.nb_of_sectors = 24
+        self.points_to_remove = (self.nb_of_points // (self.nb_of_rings + 1)) // 2
         self.orientation = orientation
         self.color = color
         self.settings_attr = 'show_' + name.lower() + '_grid'
@@ -60,82 +59,61 @@ class Grid(VisibleObject):
 
     @classmethod
     def create_shader(cls):
-        cls.appearance = ModelAppearance()
-        cls.appearance.has_vertex_color = True
-        cls.appearance.has_material = False
-        cls.shader = RenderingShader(lighting_model=FlatLightingModel())
-        cls.shader.color_picking = False
-        cls.shader.create(None, cls.appearance)
+        cls.lines_shader = FlatLinesShader()
 
     def create_instance(self):
-        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3c4(), Geom.UHStatic)
+        if self.lines_shader is None:
+            self.create_shader()
+        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3(), Geom.UHStatic)
         self.vertexWriter = GeomVertexWriter(self.vertexData, 'vertex')
-        self.colorwriter = GeomVertexWriter(self.vertexData, 'color')
+        # The equator and the origin meridian are highlighted
+        strips = LineStrips()
+        highlight_strips = LineStrips()
         # TODO: This sould be simply drawn in the background bin
         infinity = self.context.scene_manager.infinity
-        for r in range(1, self.nbOfRings + 1):
-            for i in range(self.nbOfPoints):
-                angle = 2 * pi / self.nbOfPoints * i
-                x = cos(angle) * sin(pi * r / (self.nbOfRings + 1))
-                y = sin(angle) * sin(pi * r / (self.nbOfRings + 1))
-                z = sin(-pi / 2 + pi * r / (self.nbOfRings + 1))
-
-                self.vertexWriter.addData3f((infinity * x, infinity * y, infinity * z))
-                if r == self.nbOfRings / 2 + 1:
-                    self.colorwriter.addData4(srgb_to_linear((self.color.x * 1.5, 0, 0, 1)))
-                else:
-                    self.colorwriter.addData4(srgb_to_linear(self.color))
-        for s in range(self.nbOfSectors):
-            for i in range(self.points_to_remove, self.nbOfPoints // 2 - self.points_to_remove + 1):
-                angle = 2 * pi / self.nbOfPoints * i
-                x = cos(2 * pi * s / self.nbOfSectors) * sin(angle)
-                y = sin(2 * pi * s / self.nbOfSectors) * sin(angle)
-                z = cos(angle)
-
-                self.vertexWriter.addData3f((infinity * x, infinity * y, infinity * z))
-                if s == 0:
-                    self.colorwriter.addData4(srgb_to_linear((self.color.x * 1.5, 0, 0, 1)))
-                else:
-                    self.colorwriter.addData4(srgb_to_linear(self.color))
-        self.lines = GeomLines(Geom.UHStatic)
         index = 0
-        for r in range(self.nbOfRings):
-            for i in range(self.nbOfPoints - 1):
-                self.lines.addVertex(index)
-                self.lines.addVertex(index + 1)
-                self.lines.closePrimitive()
+        for r in range(1, self.nb_of_rings + 1):
+            for i in range(self.nb_of_points):
+                angle = 2 * pi / self.nb_of_points * i
+                x = cos(angle) * sin(pi * r / (self.nb_of_rings + 1))
+                y = sin(angle) * sin(pi * r / (self.nb_of_rings + 1))
+                z = sin(-pi / 2 + pi * r / (self.nb_of_rings + 1))
+                self.vertexWriter.add_data3f(infinity * x, infinity * y, infinity * z)
+            if r == self.nb_of_rings // 2 + 1:
+                highlight_strips.add_strip(index, self.nb_of_points, closed=True)
+            else:
+                strips.add_strip(index, self.nb_of_points, closed=True)
+            index += self.nb_of_points
+        for s in range(self.nb_of_sectors):
+            first = index
+            for i in range(self.points_to_remove, self.nb_of_points // 2 - self.points_to_remove + 1):
+                angle = 2 * pi / self.nb_of_points * i
+                x = cos(2 * pi * s / self.nb_of_sectors) * sin(angle)
+                y = sin(2 * pi * s / self.nb_of_sectors) * sin(angle)
+                z = cos(angle)
+                self.vertexWriter.add_data3f(infinity * x, infinity * y, infinity * z)
                 index += 1
-            self.lines.addVertex(index)
-            self.lines.addVertex(index - self.nbOfPoints + 1)
-            self.lines.closePrimitive()
-            index += 1
-        for r in range(self.nbOfSectors):
-            for i in range(self.nbOfPoints // 2 - self.points_to_remove * 2):
-                self.lines.addVertex(index)
-                self.lines.addVertex(index + 1)
-                self.lines.closePrimitive()
-                index += 1
-            index += 1
-        self.geom = Geom(self.vertexData)
-        self.geom.addPrimitive(self.lines)
+            if s == 0:
+                highlight_strips.add_strip(first, index - first)
+            else:
+                strips.add_strip(first, index - first)
         self.node = GeomNode("grid")
-        self.node.addGeom(self.geom)
+        highlight_color = (self.color.x * 1.5, 0, 0, 1)
+        for line_strips, color in ((strips, self.color), (highlight_strips, highlight_color)):
+            geom = Geom(self.vertexData)
+            geom.add_primitive(self.lines_shader.make_primitive(line_strips))
+            self.node.add_geom(geom, RenderState.make(ColorAttrib.make_flat(srgb_to_linear(color))))
         self.instance = NodePath(self.node)
-        if self.shader is None:
-            self.create_shader()
-        self.appearance.apply(self, self.instance)
-        self.shader.apply(self.instance)
-        self.instance.setRenderModeThickness(settings.grid_thickness)
-        self.instance.reparentTo(self.scene_anchor.unshifted_instance)
-        self.instance.setQuat(LQuaternion(*self.orientation))
-        self.instance.setBin('background', settings.grid_depth)
-        self.instance.set_depth_write(False)
-        self.instance.node().setBounds(OmniBoundingVolume())
-        self.instance.node().setFinal(True)
+        self.lines_shader.apply(self, self.instance, settings.grid_thickness)
+        self.instance.reparent_to(self.scene_anchor.unshifted_instance)
+        self.instance.set_quat(LQuaternion(*self.orientation))
+        self.instance.set_bin('background', settings.grid_depth)
+        self.instance.node().set_bounds(OmniBoundingVolume())
+        self.instance.node().set_final(True)
         self.instance.hide(self.AllCamerasMask)
         self.instance.show(self.default_camera_mask)
 
     def set_orientation(self, orientation):
         self.orientation = orientation
         if self.instance:
-            self.instance.setQuat(LQuaternion(*self.orientation))
+            self.instance.set_quat(LQuaternion(*self.orientation))

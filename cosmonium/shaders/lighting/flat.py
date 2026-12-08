@@ -22,8 +22,22 @@ from .base import LightingModelBase
 
 
 class FlatLightingModel(LightingModelBase):
+    def __init__(self, premultiplied_alpha: bool = False):
+        """
+        Initialize the flat lighting model.
+
+        Args:
+            premultiplied_alpha: When True, the color is premultiplied by its alpha, to be blended with
+                TransparencyBlend.TB_PremultipliedAlpha.
+        """
+        super().__init__()
+        self.premultiplied_alpha = premultiplied_alpha
+
     def get_id(self):
-        return "flat"
+        base = "flat"
+        if self.premultiplied_alpha:
+            base += "-pm"
+        return base
 
     def fragment_shader(self, code):
         if self.appearance.has_surface:
@@ -34,3 +48,5 @@ class FlatLightingModel(LightingModelBase):
             # TODO: This should not be here!
             code.append("float alpha =  %s;" % self.shader.data_source.get_source_for('alpha'))
             code.append("total_diffuse_color.a *= alpha;")
+        if self.premultiplied_alpha and self.appearance.has_surface:
+            code.append("total_diffuse_color.rgb *= total_diffuse_color.a;")

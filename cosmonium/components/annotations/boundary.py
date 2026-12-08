@@ -20,7 +20,6 @@
 
 from panda3d.core import (
     Geom,
-    GeomLines,
     GeomNode,
     GeomVertexData,
     GeomVertexFormat,
@@ -30,16 +29,14 @@ from panda3d.core import (
 )
 
 from ... import settings
-from ...appearances import ModelAppearance
 from ...bodyclass import bodyClasses
 from ...foundation import VisibleObject
-from ...shaders.lighting.flat import FlatLightingModel
-from ...shaders.rendering import RenderingShader
 from ...utils import srgb_to_linear
+from .lines import FlatLinesShader, LineStrips
 
 
 class Boundary(VisibleObject):
-    shader = None
+    lines_shader = None
 
     def __init__(self, name, points=[], color=None):
         VisibleObject.__init__(self, name)
@@ -53,44 +50,31 @@ class Boundary(VisibleObject):
 
     @classmethod
     def create_shader(cls):
-        cls.appearance = ModelAppearance()
-        cls.appearance.has_vertex_color = True
-        cls.appearance.has_material = False
-        cls.shader = RenderingShader(lighting_model=FlatLightingModel())
-        cls.shader.color_picking = False
-        cls.shader.create(None, cls.appearance)
+        cls.lines_shader = FlatLinesShader()
 
     def set_points_list(self, points):
         self.points = points
 
     def create_instance(self):
-        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3c4(), Geom.UHStatic)
+        if self.lines_shader is None:
+            self.create_shader()
+        self.vertexData = GeomVertexData('vertexData', GeomVertexFormat.getV3(), Geom.UHStatic)
         self.vertexWriter = GeomVertexWriter(self.vertexData, 'vertex')
-        self.colorwriter = GeomVertexWriter(self.vertexData, 'color')
         infinity = self.context.scene_manager.infinity
         for point in self.points:
             position = point.project(0, self.context.observer.get_absolute_position(), infinity)
-            self.vertexWriter.addData3f(*position)
-            self.colorwriter.addData4(srgb_to_linear(self.color))
-        self.lines = GeomLines(Geom.UHStatic)
-        index = 0
-        for i in range(len(self.points) - 1):
-            self.lines.addVertex(index)
-            self.lines.addVertex(index + 1)
-            self.lines.closePrimitive()
-            index += 1
+            self.vertexWriter.add_data3f(*position)
+        strips = LineStrips()
+        strips.add_strip(0, len(self.points))
+        self.lines = self.lines_shader.make_primitive(strips)
         self.geom = Geom(self.vertexData)
-        self.geom.addPrimitive(self.lines)
+        self.geom.add_primitive(self.lines)
         self.node = GeomNode("boundary")
-        self.node.addGeom(self.geom)
+        self.node.add_geom(self.geom)
         self.instance = NodePath(self.node)
-        if self.shader is None:
-            self.create_shader()
-        self.appearance.apply(self, self.instance)
-        self.shader.apply(self.instance)
-        self.instance.setRenderModeThickness(settings.boundary_thickness)
-        self.instance.reparentTo(self.scene_anchor.unshifted_instance)
-        self.instance.setBin('background', settings.boundaries_depth)
-        self.instance.set_depth_write(False)
-        self.instance.node().setBounds(OmniBoundingVolume())
-        self.instance.node().setFinal(True)
+        self.instance.set_color(srgb_to_linear(self.color))
+        self.lines_shader.apply(self, self.instance, settings.boundary_thickness)
+        self.instance.reparent_to(self.scene_anchor.unshifted_instance)
+        self.instance.set_bin('background', settings.boundaries_depth)
+        self.instance.node().set_bounds(OmniBoundingVolume())
+        self.instance.node().set_final(True)

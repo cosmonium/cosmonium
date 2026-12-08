@@ -27,7 +27,13 @@ segments of a line together.
 
 from __future__ import annotations
 
-from panda3d.core import Geom, GeomLinestripsAdjacency, GeomPrimitive
+from panda3d.core import Geom, GeomLinestripsAdjacency, GeomPrimitive, NodePath
+
+from ...appearances import ModelAppearance
+from ...shaders.geometry.wideline import WideLineGeometryControl
+from ...shaders.lighting.wideline import WideLineLightingModel
+from ...shaders.rendering import RenderingShader
+from ...utils import TransparencyBlend
 
 
 class LineStrips:
@@ -64,3 +70,44 @@ class LineStrips:
                 primitive.add_vertex(last)
             primitive.close_primitive()
         return primitive
+
+
+class FlatLinesShader:
+    """Appearance and shader of plain antialiased lines.
+
+    The color of the lines is the flat color of the node or geom, multiplied by the color scale. The lines are
+    blended using premultiplied alpha, so they keep their color over bright objects, and the alpha channel of the
+    color or of the color scale fades the lines out.
+    """
+
+    def __init__(self) -> None:
+        # Per-vertex color is not yet supported by WideLineGeometryControl.
+        self.appearance = ModelAppearance(vertex_color=False, attribute_color=True)
+        self.appearance.transparency_blend = TransparencyBlend.TB_PremultipliedAlpha
+        lighting_model = WideLineLightingModel(self.appearance.transparency_blend, glow_mode=False)
+        geometry_control = WideLineGeometryControl(enable_fade=False, adjacency=True)
+        self.shader = RenderingShader(lighting_model=lighting_model, geometry_control=geometry_control)
+        self.shader.color_picking = False
+        self.shader.create(None, self.appearance)
+
+    def make_primitive(self, strips: LineStrips) -> GeomPrimitive:
+        """Create the primitive drawing the given line strips with this shader."""
+        return strips.make_primitive()
+
+    def apply(self, owner, instance: NodePath, width: float) -> None:
+        """Apply the shader and the render state of the lines to the instance.
+
+        The blending is applied before any bin is set on the instance, as it can change the bin.
+
+        Args:
+            owner: The object owning the instance.
+            instance: The instance to configure.
+            width: Width of the lines in pixels.
+        """
+        self.appearance.apply(owner, instance)
+        self.shader.apply(instance)
+        instance.set_shader_input("wide_line_parameters", (width, 0.0, 0.0, 0.0))
+        # The quads are generated facing the camera, they must not be culled if the transform is mirrored
+        instance.set_two_sided(True)
+        instance.set_depth_write(False)
+        TransparencyBlend.apply(self.appearance.transparency_blend, instance)
