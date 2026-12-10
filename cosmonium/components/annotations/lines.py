@@ -78,14 +78,19 @@ class FlatLinesShader:
     The color of the lines is the flat color of the node or geom, multiplied by the color scale. The lines are
     blended using premultiplied alpha, so they keep their color over bright objects, and the alpha channel of the
     color or of the color scale fades the lines out.
+
+    When enable_fade is True, the vertex data must also contain a "fade" column, a per-vertex factor applied to the
+    lines.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, enable_fade: bool = False) -> None:
         # Per-vertex color is not yet supported by WideLineGeometryControl.
         self.appearance = ModelAppearance(vertex_color=False, attribute_color=True)
         self.appearance.transparency_blend = TransparencyBlend.TB_PremultipliedAlpha
-        lighting_model = WideLineLightingModel(self.appearance.transparency_blend, glow_mode=False)
-        geometry_control = WideLineGeometryControl(enable_fade=False, adjacency=True)
+        lighting_model = WideLineLightingModel(
+            self.appearance.transparency_blend, glow_mode=False, enable_fade=enable_fade
+        )
+        geometry_control = WideLineGeometryControl(enable_fade=enable_fade, adjacency=True)
         self.shader = RenderingShader(lighting_model=lighting_model, geometry_control=geometry_control)
         self.shader.color_picking = False
         self.shader.create(None, self.appearance)
