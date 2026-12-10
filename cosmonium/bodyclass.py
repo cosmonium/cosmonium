@@ -18,15 +18,10 @@
 #
 
 
-from panda3d.core import LColor
-
-
 class BodyClass(object):
-    def __init__(
-        self, name=None, show=True, label_color=LColor(), orbit_color=LColor(), show_label=False, show_orbit=True
-    ):
-        self.label_color = label_color
-        self.orbit_color = orbit_color
+    """Visibility of a class of objects. The style of the annotations of a class is defined by the annotations skin."""
+
+    def __init__(self, name=None, show=True, show_label=False, show_orbit=True):
         self.show_label = show_label
         self.show_orbit = show_orbit
         self.show = show
@@ -75,20 +70,6 @@ class BodyClasses(object):
         if body_class is not None:
             body_class.show = not body_class.show
             print("Body '%s' : " % body_class.name, 'visible' if body_class.show else 'hidden')
-
-    def get_label_color(self, body_class):
-        body_class = self.get_class(body_class)
-        if body_class is not None:
-            return body_class.label_color
-        else:
-            return LColor(0.5, 0.5, 0.5, 1)
-
-    def get_orbit_color(self, body_class):
-        body_class = self.get_class(body_class)
-        if body_class is not None:
-            return body_class.orbit_color
-        else:
-            return LColor(0.5, 0.5, 0.5, 1)
 
     def get_show_label(self, body_class):
         body_class = self.get_class(body_class)
@@ -141,79 +122,18 @@ class BodyClasses(object):
 
 bodyClasses = BodyClasses()
 
-bodyClasses.register_class(
-    "galaxy",
-    "galaxies",
-    BodyClass(label_color=LColor(0.0, 0.45, 0.5, 1), orbit_color=LColor(1, 1, 1, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "globular",
-    "globulars",
-    BodyClass(label_color=LColor(0.8, 0.45, 0.5, 1), orbit_color=LColor(1, 1, 1, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "nebula",
-    "nebulae",
-    BodyClass(label_color=LColor(0.541, 0.764, 0.278, 1), orbit_color=LColor(1, 1, 1, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "star",
-    "stars",
-    BodyClass(label_color=LColor(0.471, 0.356, 0.682, 1), orbit_color=LColor(0.5, 0.5, 0.8, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "planet",
-    "planets",
-    BodyClass(label_color=LColor(0.407, 0.333, 0.964, 1), orbit_color=LColor(0.3, 0.323, 0.833, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "dwarfplanet",
-    "dwarfplanets",
-    BodyClass(label_color=LColor(0.407, 0.333, 0.964, 1), orbit_color=LColor(0.3, 0.323, 0.833, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "moon",
-    "moons",
-    BodyClass(label_color=LColor(0.231, 0.733, 0.792, 1), orbit_color=LColor(0.08, 0.407, 0.392, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "minormoon",
-    "minormoons",
-    BodyClass(label_color=LColor(0.231, 0.733, 0.792, 1), orbit_color=LColor(0.08, 0.407, 0.392, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "lostmoon",
-    "lostmoons",
-    BodyClass(
-        label_color=LColor(0.231, 0.733, 0.792, 1),
-        orbit_color=LColor(0.08, 0.407, 0.392, 1),
-        show=False,
-        show_label=False,
-    ),
-)
-bodyClasses.register_class(
-    "comet",
-    "comets",
-    BodyClass(label_color=LColor(0.768, 0.607, 0.227, 1), orbit_color=LColor(0.639, 0.487, 0.168, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "asteroid",
-    "asteroids",
-    BodyClass(label_color=LColor(0.596, 0.305, 0.164, 1), orbit_color=LColor(0.58, 0.152, 0.08, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "interstellar",
-    "interstellars",
-    BodyClass(label_color=LColor(0.596, 0.305, 0.164, 1), orbit_color=LColor(0.58, 0.152, 0.08, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "spacecraft",
-    "spacecrafts",
-    BodyClass(label_color=LColor(0.93, 0.93, 0.93, 1), orbit_color=LColor(0.4, 0.4, 0.4, 1), show_label=False),
-)
-bodyClasses.register_class(
-    "constellation",
-    "constellations",
-    BodyClass(label_color=LColor(0.225, 0.301, 0.36, 1), orbit_color=LColor(0.0, 0.24, 0.36, 1.0), show_label=False),
-)
-bodyClasses.register_class("boundary", "boundaries", BodyClass(orbit_color=LColor(0.24, 0.10, 0.12, 1.0)))
+bodyClasses.register_class("galaxy", "galaxies", BodyClass(show_label=False))
+bodyClasses.register_class("globular", "globulars", BodyClass(show_label=False))
+bodyClasses.register_class("nebula", "nebulae", BodyClass(show_label=False))
+bodyClasses.register_class("star", "stars", BodyClass(show_label=False))
+bodyClasses.register_class("planet", "planets", BodyClass(show_label=False))
+bodyClasses.register_class("dwarfplanet", "dwarfplanets", BodyClass(show_label=False))
+bodyClasses.register_class("moon", "moons", BodyClass(show_label=False))
+bodyClasses.register_class("minormoon", "minormoons", BodyClass(show_label=False))
+bodyClasses.register_class("lostmoon", "lostmoons", BodyClass(show=False, show_label=False))
+bodyClasses.register_class("comet", "comets", BodyClass(show_label=False))
+bodyClasses.register_class("asteroid", "asteroids", BodyClass(show_label=False))
+bodyClasses.register_class("interstellar", "interstellars", BodyClass(show_label=False))
+bodyClasses.register_class("spacecraft", "spacecrafts", BodyClass(show_label=False))
+bodyClasses.register_class("constellation", "constellations", BodyClass(show_label=False))
+bodyClasses.register_class("boundary", "boundaries", BodyClass())

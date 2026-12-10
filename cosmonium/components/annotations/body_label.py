@@ -57,16 +57,14 @@ class StellarBodyLabel(ObjectLabel):
         anchor = self.label_source
         if anchor.is_emissive() and (not anchor.resolved or anchor.background):
             self.instance.set_pos(LPoint3())
-            scale = abs(
-                self.context.observer.pixel_size * self.get_label_size() * anchor.z_distance * settings.ui_scale
-            )
+            scale = abs(self.context.observer.pixel_size * self.get_label_size() * anchor.z_distance)
         else:
             offset = anchor.get_bounding_radius()
             position = -camera_rot.xform(LPoint3d(0, offset, 0))
             z_coef = -anchor.vector_to_obs.dot(self.context.observer.anchor.camera_vector)
             z_distance = (anchor.distance_to_obs - offset) * z_coef
             self.instance.set_pos(*position)
-            scale = abs(self.context.observer.pixel_size * self.get_label_size() * z_distance * settings.ui_scale)
+            scale = abs(self.context.observer.pixel_size * self.get_label_size() * z_distance)
         self.look_at.set_pos(LVector3(*(camera_rot.xform(LVector3d.forward()))))
         self.label_instance.look_at(self.look_at, LVector3(), LVector3(*(camera_rot.xform(LVector3d.up()))))
         self.instance.set_color_scale(LColor(self.fade, self.fade, self.fade, 1.0))

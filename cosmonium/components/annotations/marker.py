@@ -40,7 +40,6 @@ class ObjectMarker(VisibleObject):
 
     lines_shader = None
     default_camera_mask = VisibleObject.AnnotationCameraFlag
-    line_width = 2
 
     def __init__(self, name, marker_source, color, size, symbol, label, occludable):
         """
@@ -84,7 +83,7 @@ class ObjectMarker(VisibleObject):
             geom_node = build_marker_geom(name, self.symbol)
             self.marker_instance = NodePath(geom_node)
             self.marker_instance.set_color(srgb_to_linear(self.color))
-            self.lines_shader.apply(self, self.marker_instance, self.line_width)
+            self.lines_shader.apply(self, self.marker_instance, self.context.annotation_style.get_line_width('marker'))
         if not self.occludable:
             self.marker_instance.set_depth_test(False)
 

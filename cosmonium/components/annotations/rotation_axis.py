@@ -71,8 +71,12 @@ class RotationAxis(VisibleObject):
         self.node = GeomNode(self.body.get_ascii_name() + '-axis')
         self.node.addGeom(self.geom)
         self.instance = NodePath(self.node)
-        self.instance.set_color(srgb_to_linear(self.body.get_orbit_color()))
-        self.lines_shader.apply(self, self.instance, settings.axis_thickness)
+        # The axis has the color of the orbit of its body unless the skin sets one for the axis
+        style = self.context.annotation_style
+        orbit = style.get_element('orbit', self.body.body_class)
+        color = style.get_line_color('rotation-axis', self.body.body_class, parent=orbit)
+        self.instance.set_color(srgb_to_linear(color))
+        self.lines_shader.apply(self, self.instance, style.get_line_width('rotation-axis', self.body.body_class))
         self.instance.reparent_to(self.scene_anchor.unshifted_instance)
         self.instance.set_light_off(1)
         self.instance.node().set_bounds(OmniBoundingVolume())

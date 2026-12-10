@@ -45,9 +45,8 @@ from .lines import LineStrips
 
 
 class Orbit(VisibleObject):
-    selected_color = LColor(1.0, 0.0, 0.0, 1.0)
-    appearance = None
-    shader = None
+    # Appearance and shader of the orbits, by glow mode
+    shaders = {}
     default_camera_mask = VisibleObject.AnnotationCameraFlag
 
     def __init__(self, anchor):
@@ -69,23 +68,25 @@ class Orbit(VisibleObject):
             return LColor()
 
     @classmethod
-    def create_shader(cls):
+    def create_shader(cls, glow_mode):
+        """Create the appearance and the shader of the orbits, with or without a glow, as set by the skin."""
         # The color of the orbit is the flat color of the node
-        cls.appearance = ModelAppearance(vertex_color=False, attribute_color=True)
-        cls.appearance.transparency = True
+        appearance = ModelAppearance(vertex_color=False, attribute_color=True)
+        appearance.transparency = True
         # The line keeps its color over bright objects, and overlapping lines do not saturate
-        cls.appearance.transparency_blend = TransparencyBlend.TB_PremultipliedAlpha
-        cls.appearance.transparency_level = 0
+        appearance.transparency_blend = TransparencyBlend.TB_PremultipliedAlpha
+        appearance.transparency_level = 0
         if settings.use_depth_scaling:
             vertex_control = LargeObjectVertexControl()
         else:
             vertex_control = None
-        lighting_model = WideLineLightingModel(cls.appearance.transparency_blend, glow_mode=settings.orbit_glow)
+        lighting_model = WideLineLightingModel(appearance.transparency_blend, glow_mode=glow_mode)
         geometry_control = WideLineGeometryControl(enable_fade=False, adjacency=True)
-        cls.shader = RenderingShader(
+        shader = RenderingShader(
             lighting_model=lighting_model, vertex_control=vertex_control, geometry_control=geometry_control
         )
-        cls.shader.create(None, cls.appearance)
+        shader.create(None, appearance)
+        cls.shaders[glow_mode] = (appearance, shader)
 
     def get_instance_color(self):
         color = srgb_to_linear(self.color)
@@ -108,12 +109,13 @@ class Orbit(VisibleObject):
         else:
             return None
 
+    def get_orbit_color(self, selected):
+        return self.context.annotation_style.get_line_color(
+            'orbit', self.anchor.body_class, state='selected' if selected else None
+        )
+
     def set_selected(self, selected):
-        if selected:
-            self.color = self.selected_color
-        else:
-            # TODO: Orbit color is owned by body
-            self.color = self.anchor.body.get_orbit_color()
+        self.color = self.get_orbit_color(selected)
         if self.instance:
             self.instance.setColor(self.get_instance_color())
 
@@ -158,13 +160,15 @@ class Orbit(VisibleObject):
         self.node.add_geom(self.geom)
         self.instance = NodePath(self.node)
         self.instance.set_collide_mask(GeomNode.getDefaultCollideMask())
+        style = self.context.annotation_style
+        glow = style.get_glow('orbit', self.anchor.body_class)
         self.instance.set_shader_input(
             "wide_line_parameters",
             (
-                settings.orbit_line_width,
-                settings.orbit_glow_intensity if settings.orbit_glow else 0.0,
-                settings.orbit_glow_radius if settings.orbit_glow else 0.0,
-                settings.orbit_glow_coverage,
+                style.get_line_width('orbit', self.anchor.body_class),
+                glow.intensity if glow.enabled else 0.0,
+                glow.radius if glow.enabled else 0.0,
+                glow.coverage,
             ),
         )
         # The quads are generated facing the camera, they must not be culled if the transform is mirrored
@@ -175,15 +179,15 @@ class Orbit(VisibleObject):
             self.instance.set_shader_input("color_picking", self.anchor.oid_color)
         self.instance.reparent_to(self.anchor.parent.scene_anchor.unshifted_instance)
         if self.color is None:
-            # TODO: Orbit color is owned by body
-            self.color = self.anchor.body.get_orbit_color()
+            self.color = self.get_orbit_color(False)
         self.instance.set_color(self.get_instance_color())
         self.instance_ready = True
-        if self.shader is None:
-            self.create_shader()
-        self.shader.apply(self.instance)
-        self.appearance.apply(self, self.instance)
-        TransparencyBlend.apply(self.appearance.transparency_blend, self.instance)
+        if glow.enabled not in self.shaders:
+            self.create_shader(glow.enabled)
+        appearance, shader = self.shaders[glow.enabled]
+        shader.apply(self.instance)
+        appearance.apply(self, self.instance)
+        TransparencyBlend.apply(appearance.transparency_blend, self.instance)
         self.instance.node().setBounds(OmniBoundingVolume())
         self.instance.node().set_final(True)
         self.instance.hide(self.AllCamerasMask)

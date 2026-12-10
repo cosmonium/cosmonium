@@ -90,7 +90,15 @@ def report_error(message: str, context: Optional[str] = None) -> None:
 
 # Properties that inherit from an ancestor element's resolved style when an element (and none of its matching entries)
 # sets them
-INHERITED_PROPERTIES = ('text_color', 'font_family', 'font_size', 'font_style', 'font_weight', 'text_align')
+INHERITED_PROPERTIES = (
+    'text_color',
+    'line_color',
+    'font_family',
+    'font_size',
+    'font_style',
+    'font_weight',
+    'text_align',
+)
 
 # CSS-like alignment keywords, mapped to the alignment values understood by the DirectGuiLayout sizer.
 #
@@ -408,15 +416,22 @@ class UISkinEntry:
             parameters = {'relief': DGG.FLAT, 'frameColor': colors if len(colors) > 1 else colors[0]}
         return {(prefix + key): value for (key, value) in parameters.items()}
 
-    def get_font_parameters(self, element, skin, prefix=None, skip_scale=False, scale3=False, ui_scale=None):
-        font_family = self.font_family
+    def resolved_font_style(self) -> int:
+        """The `font-style` and `font-weight` properties, as the style flags of the fonts manager."""
         font_style = Font.STYLE_NORMAL
         if self.font_style == 'italic':
             font_style |= Font.STYLE_ITALIC
         if self.font_weight == 'bold':
             font_style |= Font.STYLE_BOLD
+        return font_style
+
+    def load_font(self):
+        """The font selected by the `font-family`, `font-style` and `font-weight` properties, or None if unknown."""
+        return fontsManager.load_font(self.font_family, self.resolved_font_style())
+
+    def get_font_parameters(self, element, skin, prefix=None, skip_scale=False, scale3=False, ui_scale=None):
         parameters = {
-            'font': fontsManager.load_font(font_family, font_style),
+            'font': self.load_font(),
         }
         if not skip_scale:
             font_size = self.resolved_font_size(element, skin)

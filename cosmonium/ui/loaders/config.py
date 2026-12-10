@@ -24,6 +24,7 @@ Main UI configuration loader.
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import TYPE_CHECKING, Dict, Optional
 
@@ -43,6 +44,8 @@ from .tips import TipsLoader
 
 if TYPE_CHECKING:
     from ..gui import Gui
+
+logger = logging.getLogger('ui')
 
 
 class UIConfigLoader:
@@ -138,6 +141,7 @@ class UIConfigLoader:
         - dock: path to dock.yaml
         - hud: path to hud.yaml
         - skin: path to skin.yaml
+        - annotations: path to the skin of the annotations of the 3D scene
         - skin_variants: mapping of variant id to path of a skin variant YAML file (optional)
         - default_skin_variant: id of the variant applied by default (optional)
         - tips: path to tips.yaml (optional)
@@ -173,6 +177,16 @@ class UIConfigLoader:
         else:
             skin = None
         self.gui.skin = skin
+
+        # Load the annotations skin. It follows the active variant too, so that a theme can restyle the annotations
+        # by overriding the variables of the annotations skin.
+        annotations_file = self._resolve_path(data.annotations, basedir)
+        if annotations_file is not None:
+            self.gui.annotation_skin = self.skin_loader.load(annotations_file, variant_filepath=active_variant_file)
+        else:
+            logger.warning("No annotations skin found, the annotations are not styled")
+            self.gui.annotation_skin = None
+
         self.gui.skin_variants = skin_variants
         self.gui.active_skin_variant = active_variant if active_variant in skin_variants else None
 

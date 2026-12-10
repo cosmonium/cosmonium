@@ -39,7 +39,6 @@ from ... import settings
 from ...astro import units
 from ...astro.astro import position_to_equatorial
 from ...astro.projection import InfinitePosition
-from ...bodyclass import bodyClasses
 from ...foundation import CompositeObject, VisibleObject
 from ...scene.sceneanchor import SceneAnchor
 from ...utils import srgb_to_linear
@@ -52,7 +51,6 @@ class Asterism(VisibleObject):
 
     def __init__(self, name):
         VisibleObject.__init__(self, name)
-        self.color = bodyClasses.get_orbit_color('constellation')
         self.position = LPoint3d(0, 0, 0)
         self.segments = []
         self.position = None
@@ -118,8 +116,8 @@ class Asterism(VisibleObject):
         self.node = GeomNode("asterism")
         self.node.add_geom(self.geom)
         self.instance = NodePath(self.node)
-        self.instance.set_color(srgb_to_linear(self.color))
-        self.lines_shader.apply(self, self.instance, settings.asterism_thickness)
+        self.instance.set_color(srgb_to_linear(self.context.annotation_style.get_line_color('asterism')))
+        self.lines_shader.apply(self, self.instance, self.context.annotation_style.get_line_width('asterism'))
         self.instance.reparent_to(self.scene_anchor.unshifted_instance)
         self.instance.set_bin('background', settings.asterisms_depth)
         self.instance.node().set_bounds(OmniBoundingVolume())

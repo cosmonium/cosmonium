@@ -20,7 +20,6 @@
 
 from panda3d.core import LColor, LVector3d
 
-from .. import settings
 from ..bodyclass import bodyClasses
 from ..catalogs import objectsDB
 from ..engine.anchors import CartesianAnchor, DynamicStellarAnchor
@@ -221,17 +220,8 @@ class StellarObject:
     def is_emissive(self):
         return self.anchor.is_emissive()
 
-    def get_label_color(self):
-        return bodyClasses.get_label_color(self.body_class)
-
-    def get_label_size(self):
-        return settings.label_size
-
     def get_label_text(self):
         return self.anchor.get_label_text()
-
-    def get_orbit_color(self):
-        return bodyClasses.get_orbit_color(self.body_class)
 
     def get_apparent_radius(self):
         return 0

@@ -224,6 +224,39 @@ variables:
         assert skin.entries[0].background_color == LColor(1, 1, 1, 1)
         assert skin.entries[0].border_color == LColor(0x33 / 255, 0x88 / 255, 1, 1)
 
+    def test_line_color_is_parsed_and_resolves_variables(self, yaml_file):
+        skin_file = yaml_file("""
+- variables:
+    orbit: [1, 0, 0, 0.5]
+- element: orbit
+  line-color: var(orbit)
+- element: grid
+  line-color: "#ff0000"
+""")
+        loader = SkinLoader(None, ConfigValidator())
+
+        skin = loader.load(skin_file)
+
+        assert skin.entries[0].line_color == LColor(1, 0, 0, 0.5)
+        assert skin.entries[1].line_color == LColor(1, 0, 0, 1)
+
+    def test_line_width_and_glow_are_parsed(self, yaml_file):
+        skin_file = yaml_file("""
+- element: orbit
+  line-width: 0.8
+  glow-intensity: 0.5
+  glow-radius: 4
+  glow-coverage: 1
+""")
+        loader = SkinLoader(None, ConfigValidator())
+
+        skin = loader.load(skin_file)
+
+        assert skin.entries[0].line_width == 0.8
+        assert skin.entries[0].glow_intensity == 0.5
+        assert skin.entries[0].glow_radius == 4
+        assert skin.entries[0].glow_coverage == 1
+
     def test_no_variant_keeps_the_base_skins_own_variables(self, yaml_file):
         skin_file = yaml_file("""
 - variables:

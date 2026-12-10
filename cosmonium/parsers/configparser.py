@@ -158,21 +158,11 @@ class ConfigParser:
         return data
 
     def decode_ui_labels(self, data):
-        settings.label_font = data.get('font', settings.label_font)
-        settings.label_size = data.get('size', settings.label_size)
+        settings.label_size_multiplier = data.get('size-multiplier', settings.label_size_multiplier)
 
     def encode_ui_labels(self):
         data = {}
-        data['font'] = settings.label_font
-        data['size'] = settings.label_size
-        return data
-
-    def decode_ui_constellations(self, data):
-        settings.constellations_label_size = data.get('size', settings.constellations_label_size)
-
-    def encode_ui_constellations(self):
-        data = {}
-        data['size'] = settings.constellations_label_size
+        data['size-multiplier'] = settings.label_size_multiplier
         return data
 
     def decode_ui_tips(self, data):
@@ -190,7 +180,6 @@ class ConfigParser:
         self.decode_ui_dock(data.get('dock', {}))
         self.decode_ui_nav(data.get('nav', {}))
         self.decode_ui_labels(data.get('labels', {}))
-        self.decode_ui_constellations(data.get('constellations', {}))
         self.decode_ui_tips(data.get('tips', {}))
 
     def encode_ui(self):
@@ -201,7 +190,6 @@ class ConfigParser:
         data['dock'] = self.encode_ui_dock()
         data['nav'] = self.encode_ui_nav()
         data['labels'] = self.encode_ui_labels()
-        data['constellations'] = self.encode_ui_constellations()
         data['tips'] = self.encode_ui_tips()
         return data
 

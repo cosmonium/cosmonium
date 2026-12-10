@@ -96,10 +96,9 @@ shadows_pcf_16 = True
 shadows_snap_cam = False
 debug_shadow_map_texture = False
 
-label_font = 'DejaVuSans'
+# Multiplier applied to the size of the labels defined by the skin
+label_size_multiplier = 1.0
 
-label_size = 12
-constellations_label_size = 16
 convert_utf8 = True
 
 screenshot_path = None
@@ -178,7 +177,6 @@ largest_glare_mag = -2.0
 label_lowest_app_magnitude = 4.0
 
 axis_fade = 20
-axis_thickness = 0.9
 
 show_clouds = True
 show_atmospheres = True
@@ -193,22 +191,8 @@ show_orbits = False
 show_labels = True
 orbit_fade = 20
 label_fade = 20
-# Width of the line core in pixels
-orbit_line_width = 0.8
-orbit_glow = True
-# Brightness of the glow at the centre of the line, relative to the line core
-orbit_glow_intensity = 0.5
-# Extent of the glow beyond the line core in pixels
-orbit_glow_radius = 4.0
-# How much the glow hides the objects behind the orbit, from 0 (the glow is added to them, shifting their hue)
-# to 1 (the glow covers them, darkening them)
-orbit_glow_coverage = 1.0
 
-grid_thickness = 0.5
-
-asterism_thickness = 0.9
 asterism_fade = 100.0 * units.Ly
-boundary_thickness = 0.9
 
 wireframe_fill_color = LColor(1, 0.0, 0.0, 1.0)
 

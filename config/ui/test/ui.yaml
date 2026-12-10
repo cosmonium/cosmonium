@@ -1,4 +1,5 @@
 skin: skin.yaml
+annotations: ../default/annotations.yaml
 shortcuts: ../celestia/shortcuts.yaml
 nav:
   free: ../default/nav/free.yaml

@@ -450,6 +450,25 @@ class SkinEntryConfig(ConfigBase):
     )
     text_color: Optional[Union[str, List[float]]] = Field(None, description="Text color (hex string or RGB list)")
     border_color: Optional[Union[str, List[float]]] = Field(None, description="Border color (hex string or RGB list)")
+    line_color: Optional[Union[str, List[float]]] = Field(
+        None, description="Color of the lines and shapes drawn in the 3D scene (hex string or RGB list)"
+    )
+    line_width: Optional[float] = Field(
+        None, description="Width in pixels of the lines drawn in the 3D scene, not scaled by the UI scale"
+    )
+    glow_intensity: Optional[float] = Field(
+        None, description="Brightness of the glow at the center of the lines of the 3D scene, relative to the line"
+    )
+    glow_radius: Optional[float] = Field(
+        None, description="Extent in pixels of the glow beyond the lines of the 3D scene, no glow if 0"
+    )
+    glow_coverage: Optional[float] = Field(
+        None,
+        description=(
+            "How much the glow hides the objects behind the lines of the 3D scene, from 0 (the glow is added to them) "
+            "to 1 (the glow covers them)"
+        ),
+    )
     border_radius: Optional[Union[float, str]] = Field(None, description="Border radius (CSS value)")
     border_width: Optional[Union[float, str]] = Field(None, description="Border width (CSS value)")
     font_family: Optional[str] = Field(None, description="Font family name")
@@ -553,6 +572,10 @@ class UIConfigModel(ConfigBase):
     )
     default_skin_variant: Optional[str] = Field(
         None, description="Id (from skin_variants) of the variant applied by default"
+    )
+    annotations: Optional[str] = Field(
+        None,
+        description="Path to the skin YAML file dedicated to annotations",
     )
     shortcuts: Optional[str] = Field(None, description="Path to shortcuts YAML file")
     nav: Optional[Dict[str, str]] = Field(

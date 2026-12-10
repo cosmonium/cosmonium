@@ -20,15 +20,11 @@
 
 from panda3d.core import LVector3, LVector3d
 
-from ... import settings
 from .object_label import ObjectLabel
 
 
 class BackgroundLabel(ObjectLabel):
     color_picking = False
-
-    def get_label_size(self):
-        return settings.constellations_label_size
 
     def create_instance(self):
         ObjectLabel.create_instance(self)
@@ -53,7 +49,7 @@ class BackgroundLabel(ObjectLabel):
             vector = self.rel_position / distance
             z_coef = vector.dot(self.context.observer.anchor.camera_vector)
             z_distance = distance * z_coef
-            scale = abs(self.context.observer.pixel_size * self.get_label_size() * z_distance * settings.ui_scale)
+            scale = abs(self.context.observer.pixel_size * self.get_label_size() * z_distance)
         else:
             scale = 0.0
         if scale < 1e-7:

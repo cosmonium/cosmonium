@@ -187,6 +187,11 @@ class SkinLoader(BaseComponentLoader):
         entry.background_color = self.parsers.color.parse(entry_config.background_color, entry_context)
         entry.text_color = self.parsers.color.parse(entry_config.text_color, entry_context)
         entry.border_color = self.parsers.color.parse(entry_config.border_color, entry_context)
+        entry.line_color = self.parsers.color.parse(entry_config.line_color, entry_context)
+        entry.line_width = entry_config.line_width
+        entry.glow_intensity = entry_config.glow_intensity
+        entry.glow_radius = entry_config.glow_radius
+        entry.glow_coverage = entry_config.glow_coverage
         entry.border_radius = self.parsers.length.parse(entry_config.border_radius, entry_context)
         entry.border_width = self.parsers.length.parse(entry_config.border_width, entry_context)
 

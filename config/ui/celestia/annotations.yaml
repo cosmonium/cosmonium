@@ -1,0 +1,203 @@
+# Style of the annotations drawn in the 3D scene
+- variables:
+    # Labels
+    label-default: [0.5, 0.5, 0.5, 1]
+    label-galaxy: [0.0, 0.45, 0.5, 1]
+    label-globular: [0.8, 0.45, 0.5, 1]
+    label-nebula: [0.541, 0.764, 0.278, 1]
+    label-star: [0.471, 0.356, 0.682, 1]
+    label-planet: [0.407, 0.333, 0.964, 1]
+    label-moon: [0.231, 0.733, 0.792, 1]
+    label-comet: [0.768, 0.607, 0.227, 1]
+    label-asteroid: [0.596, 0.305, 0.164, 1]
+    label-spacecraft: [0.93, 0.93, 0.93, 1]
+    label-constellation: [0.225, 0.301, 0.36, 1]
+
+    # Orbits
+    orbit-default: [0.5, 0.5, 0.5, 1]
+    orbit-selected: [1.0, 0.0, 0.0, 1]
+    orbit-deep-sky: [1, 1, 1, 1] # galaxies, globular clusters and nebulae
+    orbit-star: [0.5, 0.5, 0.8, 1]
+    orbit-planet: [0.3, 0.323, 0.833, 1]
+    orbit-moon: [0.08, 0.407, 0.392, 1]
+    orbit-comet: [0.639, 0.487, 0.168, 1]
+    orbit-asteroid: [0.58, 0.152, 0.08, 1]
+    orbit-spacecraft: [0.4, 0.4, 0.4, 1]
+
+    # Other annotations
+    grid: [0.28, 0.28, 0.38, 1]
+    grid-reference: [0.42, 0.0, 0.0, 1]
+    asterism: [0.0, 0.24, 0.36, 1]
+    boundary: [0.24, 0.10, 0.12, 1]
+    marker: [0.0, 1.0, 0.0, 0.9]
+
+# Fonts. The font size is in pixels, scaled by the UI scale, and is the height of the text on the screen.
+
+- font-family: DejaVuSans
+  font-size: 12px
+
+- element: label
+  class: constellation
+  font-size: 16px
+
+# Labels
+
+- element: label
+  text-color: var(label-default)
+
+- element: label
+  class: galaxy
+  text-color: var(label-galaxy)
+
+- element: label
+  class: globular
+  text-color: var(label-globular)
+
+- element: label
+  class: nebula
+  text-color: var(label-nebula)
+
+- element: label
+  class: star
+  text-color: var(label-star)
+
+- element: label
+  class: planet
+  text-color: var(label-planet)
+
+- element: label
+  class: dwarfplanet
+  text-color: var(label-planet)
+
+- element: label
+  class: moon
+  text-color: var(label-moon)
+
+- element: label
+  class: minormoon
+  text-color: var(label-moon)
+
+- element: label
+  class: lostmoon
+  text-color: var(label-moon)
+
+- element: label
+  class: comet
+  text-color: var(label-comet)
+
+- element: label
+  class: asteroid
+  text-color: var(label-asteroid)
+
+- element: label
+  class: interstellar
+  text-color: var(label-asteroid)
+
+- element: label
+  class: spacecraft
+  text-color: var(label-spacecraft)
+
+- element: label
+  class: constellation
+  text-color: var(label-constellation)
+
+# Orbits
+
+- element: orbit
+  line-color: var(orbit-default)
+
+- element: orbit
+  class: galaxy
+  line-color: var(orbit-deep-sky)
+
+- element: orbit
+  class: globular
+  line-color: var(orbit-deep-sky)
+
+- element: orbit
+  class: nebula
+  line-color: var(orbit-deep-sky)
+
+- element: orbit
+  class: star
+  line-color: var(orbit-star)
+
+- element: orbit
+  class: planet
+  line-color: var(orbit-planet)
+
+- element: orbit
+  class: dwarfplanet
+  line-color: var(orbit-planet)
+
+- element: orbit
+  class: moon
+  line-color: var(orbit-moon)
+
+- element: orbit
+  class: minormoon
+  line-color: var(orbit-moon)
+
+- element: orbit
+  class: lostmoon
+  line-color: var(orbit-moon)
+
+- element: orbit
+  class: comet
+  line-color: var(orbit-comet)
+
+- element: orbit
+  class: asteroid
+  line-color: var(orbit-asteroid)
+
+- element: orbit
+  class: interstellar
+  line-color: var(orbit-asteroid)
+
+- element: orbit
+  class: spacecraft
+  line-color: var(orbit-spacecraft)
+
+# Must stay after the orbits of the classes, as it has the same specificity
+- element: orbit
+  state: selected
+  line-color: var(orbit-selected)
+
+- element: orbit
+  line-width: 0.8
+  glow-intensity: 0.5
+  glow-radius: 4
+  glow-coverage: 1
+
+# Rotation axes
+
+- element: rotation-axis
+  line-width: 0.9
+
+# Grids
+
+- element: grid
+  line-color: var(grid)
+
+- element: grid
+  class: reference
+  line-color: var(grid-reference)
+
+- element: grid
+  line-width: 0.5
+
+# Constellations
+
+- element: asterism
+  line-color: var(asterism)
+  line-width: 0.9
+
+- element: boundary
+  line-color: var(boundary)
+  line-width: 0.9
+
+# Markers
+
+- element: marker
+  line-color: var(marker)
+  line-width: 2

@@ -57,11 +57,12 @@ class Markers:
     marked object does not need its Python object.
     """
 
-    DEFAULT_COLOR = LColor(0.0, 1.0, 0.0, 0.9)
     DEFAULT_SIZE = 10.0
     DEFAULT_SYMBOL = MarkerShape.DIAMOND
 
-    def __init__(self):
+    def __init__(self, context):
+        # Application, providing the annotation style
+        self.context = context
         # anchor -> MarkerData (persistent marker configuration)
         self.marker_data = {}
         # anchor -> ObjectMarker (active visual instance, only while the object is visible)
@@ -85,14 +86,14 @@ class Markers:
 
         Args:
             anchor: The anchor of the object to mark.
-            color: RGBA color as an LColor (or 4-tuple). Defaults to green.
+            color: RGBA color as an LColor (or 4-tuple). Defaults to the color of the skin.
             size: Marker radius in pixels. Defaults to 10.
             symbol: A MarkerShape enum value. Defaults to DIAMOND.
             label: Optional text label shown alongside the marker symbol.
             occludable: When False the marker renders on top of all geometry.
         """
         if color is None:
-            color = self.DEFAULT_COLOR
+            color = self.context.annotation_style.get_line_color('marker')
         if size is None:
             size = self.DEFAULT_SIZE
         if symbol is None:
@@ -131,7 +132,7 @@ class Markers:
 
         Args:
             anchor: The anchor of the object to toggle.
-            color: Marker color as an LColor (or 4-tuple). Defaults to green.
+            color: Marker color as an LColor (or 4-tuple). Defaults to the color of the skin.
             size: Marker radius in pixels. Defaults to 10.
             symbol: A MarkerShape enum value. Defaults to DIAMOND.
             label: Optional text label shown alongside the marker symbol.

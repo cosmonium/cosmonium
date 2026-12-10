@@ -24,7 +24,8 @@ from typing import Dict, List, Optional
 
 from ... import settings
 from ...parsers.configparser import configParser
-from ..skin import SkinVariant
+from ..annotation_style import AnnotationStyle
+from ..skin import SkinVariant, UISkin
 
 
 class ThemeManager:
@@ -36,6 +37,7 @@ class ThemeManager:
         skin,
         variants: Optional[Dict[str, SkinVariant]],
         active_variant: Optional[str],
+        annotation_skin: Optional[UISkin] = None,
     ):
         """Initialize the theme manager.
 
@@ -44,12 +46,14 @@ class ThemeManager:
             skin: Initial skin
             variants: Mapping of variant id to SkinVariant
             active_variant: Id of the currently active variant, if any
+            annotation_skin: Skin of the annotations drawn in the 3D scene, if any
         """
         self.gui = gui
         self.skin = skin
         self.variants = variants or {}
         self.active_variant = active_variant
         self._skin_loader = None
+        self.annotation_style = AnnotationStyle(annotation_skin)
 
     def get_available_variants(self) -> List[SkinVariant]:
         """Return the skin variants declared by the current UI configuration."""
@@ -72,8 +76,19 @@ class ThemeManager:
             skin: Skin instance to load
 
         Note:
-            Skin switching is not implemented yet.
+            Skin switching is not implemented yet. When it is, the annotations skin has to be switched
+            at the same time with `load_annotation_skin()`.
         """
+
+    def load_annotation_skin(self, annotation_skin: Optional[UISkin]) -> None:
+        """Replace the skin that defines the style of the annotations.
+
+        Note: The annotations already displayed are not updated, the new style is used for the ones created afterwards.
+
+        Args:
+            annotation_skin: Skin of the annotations, or None for an empty one
+        """
+        self.annotation_style.set_skin(annotation_skin)
 
     def get_style(self, element):
         """Get style for a UI element.

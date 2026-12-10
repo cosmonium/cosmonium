@@ -432,7 +432,7 @@ class Cosmonium(CosmoniumBase):
         self.background = ObserverCenteredWorld("background", background=True)
         self.worlds.add_world(self.background)
         self.labels = Labels()
-        self.markers = Markers()
+        self.markers = Markers(self)
 
         print("Use color picking:", settings.color_picking)
         if settings.color_picking:
@@ -490,6 +490,11 @@ class Cosmonium(CosmoniumBase):
         if self.home is None:
             print("Could not find home object", self.app_config.default_home)
         self.splash.set_text("Done")
+
+    @property
+    def annotation_style(self):
+        """Style of the annotations, as defined by the skin of the current UI."""
+        return self.gui.theme_manager.annotation_style
 
     def configure_scene(self):
         # Force frame update to render the last status of the splash screen
@@ -599,11 +604,11 @@ class Cosmonium(CosmoniumBase):
 
         self.set_ambient(settings.global_ambient)
 
-        self.equatorial_grid = Grid("Equatorial", J2000_Orientation, LColor(0.28, 0.28, 0.38, 1))
+        self.equatorial_grid = Grid("Equatorial", J2000_Orientation)
         self.background.add_component(self.equatorial_grid)
         self.equatorial_grid.set_shown(settings.show_equatorial_grid)
 
-        self.ecliptic_grid = Grid("Ecliptic", J200_EclipticOrientation, LColor(0.28, 0.28, 0.38, 1))
+        self.ecliptic_grid = Grid("Ecliptic", J200_EclipticOrientation)
         self.background.add_component(self.ecliptic_grid)
         self.ecliptic_grid.set_shown(settings.show_ecliptic_grid)
 

@@ -42,14 +42,13 @@ class Grid(VisibleObject):
     lines_shader = None
     default_camera_mask = VisibleObject.AnnotationCameraFlag
 
-    def __init__(self, name, orientation, color):
+    def __init__(self, name, orientation):
         VisibleObject.__init__(self, name)
         self.nb_of_points = 360
         self.nb_of_rings = 17
         self.nb_of_sectors = 24
         self.points_to_remove = (self.nb_of_points // (self.nb_of_rings + 1)) // 2
         self.orientation = orientation
-        self.color = color
         self.settings_attr = 'show_' + name.lower() + '_grid'
 
     def check_settings(self):
@@ -98,13 +97,16 @@ class Grid(VisibleObject):
             else:
                 strips.add_strip(first, index - first)
         self.node = GeomNode("grid")
-        highlight_color = (self.color.x * 1.5, 0, 0, 1)
-        for line_strips, color in ((strips, self.color), (highlight_strips, highlight_color)):
+        style = self.context.annotation_style
+        grid_id = self.get_name().lower()
+        base_color = style.get_line_color('grid', id_=grid_id)
+        highlight_color = style.get_line_color('grid', class_='reference', id_=grid_id)
+        for line_strips, color in ((strips, base_color), (highlight_strips, highlight_color)):
             geom = Geom(self.vertexData)
             geom.add_primitive(self.lines_shader.make_primitive(line_strips))
             self.node.add_geom(geom, RenderState.make(ColorAttrib.make_flat(srgb_to_linear(color))))
         self.instance = NodePath(self.node)
-        self.lines_shader.apply(self, self.instance, settings.grid_thickness)
+        self.lines_shader.apply(self, self.instance, style.get_line_width('grid', id_=grid_id))
         self.instance.reparent_to(self.scene_anchor.unshifted_instance)
         self.instance.set_quat(LQuaternion(*self.orientation))
         self.instance.set_bin('background', settings.grid_depth)

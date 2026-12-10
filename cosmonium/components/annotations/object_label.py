@@ -25,7 +25,6 @@ from ... import settings
 from ...appearances import ModelAppearance
 from ...astro import bayer
 from ...bodyclass import bodyClasses
-from ...fonts import Font, fontsManager
 from ...foundation import VisibleObject
 from ...shaders.lighting.flat import FlatLightingModel
 from ...shaders.rendering import RenderingShader
@@ -35,8 +34,6 @@ logger = logging.getLogger("annotations")
 
 
 class ObjectLabel(VisibleObject):
-    font_init = False
-    font = None
     appearance = None
     shader = None
     color_picking = True
@@ -47,12 +44,14 @@ class ObjectLabel(VisibleObject):
         VisibleObject.__init__(self, name)
         self.fade = 1.0
         self.label_source = label_source
+        # Size of the text, in pixels, from the annotations skin, set when instance is created
+        self.label_size = None
 
     def get_label_color(self):
-        return bodyClasses.get_label_color(self.label_source.body_class)
+        return self.context.annotation_style.get_text_color('label', self.label_source.body_class)
 
     def get_label_size(self):
-        return settings.label_size
+        return self.label_size * settings.label_size_multiplier
 
     @classmethod
     def create_shader(cls):
@@ -75,21 +74,13 @@ class ObjectLabel(VisibleObject):
             return
         self.set_shown(settings.show_labels and bodyClasses.get_show_label(self.label_source.body_class))
 
-    @classmethod
-    def load_font(cls):
-        font = fontsManager.get_font(settings.label_font, Font.STYLE_NORMAL)
-        if font is not None:
-            cls.font = font.load()
-        else:
-            cls.font = None
-        cls.font_init = True
-
     def create_instance(self):
         self.label = TextNode(self.label_source.get_ascii_name() + '-label')
-        if not self.font_init:
-            self.load_font()
-        if self.font is not None:
-            self.label.set_font(self.font)
+        style = self.context.annotation_style
+        self.label_size = style.get_font_size('label', self.label_source.body_class)
+        font = style.get_font('label', self.label_source.body_class)
+        if font is not None:
+            self.label.set_font(font)
         name = bayer.decode_name(self.label_source.get_label_text())
         self.label.setText(name)
         self.label.setTextColor(*srgb_to_linear(self.get_label_color()))

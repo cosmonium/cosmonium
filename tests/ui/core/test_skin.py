@@ -310,6 +310,14 @@ class TestInheritance:
 
         assert result.text_color == 'button-color'
 
+    def test_line_color_inherits_from_parent(self):
+        skin = UISkin()
+        skin.add_entry(UISkinEntry(Selector('orbit', None, None, None), {'line_color': 'orbit-color'}))
+        parent = UIElement(type_='orbit')
+        child = UIElement(type_='rotation-axis', parent=parent)
+
+        assert skin.get(child).line_color == 'orbit-color'
+
     def test_non_inheritable_properties_do_not_propagate(self):
         skin = UISkin()
         skin.add_entry(UISkinEntry(Selector(None, None, 'hud', None), {'background_color': 'hud-bg'}))

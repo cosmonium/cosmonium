@@ -223,3 +223,81 @@ class TestUIConfigLoaderKeyBindings:
 
         assert gui.nav_bindings_config == {}
         assert gui.camera_bindings_config == {}
+
+
+@pytest.fixture
+def ui_config_root():
+    """A root of UI configurations with a `default` one providing an annotations skin."""
+    with tempfile.TemporaryDirectory() as ui_root:
+        os.makedirs(os.path.join(ui_root, 'default'))
+        os.makedirs(os.path.join(ui_root, 'custom'))
+        _write(
+            os.path.join(ui_root, 'default', 'annotations.yaml'),
+            """
+- variables:
+    orbit: "#ff0000"
+- element: orbit
+  line-color: var(orbit)
+""",
+        )
+        _write(os.path.join(ui_root, 'custom', 'skin.yaml'), "- element: button\n  background-color: '#000000'\n")
+        yield ui_root
+
+
+def _write_custom_ui(ui_root, content):
+    ui_config_file = os.path.join(ui_root, 'custom', 'ui.yaml')
+    _write(ui_config_file, content)
+    return ui_config_file
+
+
+class TestUIConfigLoaderAnnotations:
+    """Tests for the loading of the annotations skin in UIConfigLoader.load()."""
+
+    def test_the_declared_annotations_skin_is_loaded(self, init_registry, ui_config_root):
+        _write(
+            os.path.join(ui_config_root, 'custom', 'annotations.yaml'),
+            "- element: orbit\n  line-color: '#00ff00'\n",
+        )
+        ui_config_file = _write_custom_ui(ui_config_root, "skin: skin.yaml\nannotations: annotations.yaml\n")
+        gui = MockGUI()
+        gui.skin_variant_override = None
+
+        UIConfigLoader(gui).load(ui_config_file)
+
+        assert gui.annotation_skin.entries[0].line_color == LColor(0, 1, 0, 1)
+
+    def test_annotations_skin_is_none_when_none_is_declared(self, init_registry, ui_config_root):
+        ui_config_file = _write_custom_ui(ui_config_root, "skin: skin.yaml\n")
+        gui = MockGUI()
+        gui.skin_variant_override = None
+
+        UIConfigLoader(gui).load(ui_config_file)
+
+        assert gui.annotation_skin is None
+
+    def test_no_annotations_skin_when_there_is_none_to_use(self, init_registry, basic_ui_config):
+        gui = MockGUI()
+        gui.skin_variant_override = None
+
+        UIConfigLoader(gui).load(basic_ui_config)
+
+        assert gui.annotation_skin is None
+
+    def test_the_active_variant_overrides_the_variables_of_the_annotations_skin(self, init_registry, ui_config_root):
+        _write(
+            os.path.join(ui_config_root, 'custom', 'annotations.yaml'),
+            "- variables:\n    orbit: '#00ff00'\n- element: orbit\n  line-color: var(orbit)\n",
+        )
+        _write(os.path.join(ui_config_root, 'custom', 'light.yaml'), "label: Light\nvariables:\n  orbit: '#0000ff'\n")
+        ui_config_file = _write_custom_ui(
+            ui_config_root,
+            "skin: skin.yaml\nannotations: annotations.yaml\nskin_variants:\n  light: light.yaml\n"
+            "default_skin_variant: light\n",
+        )
+        settings.ui_skin_variant = None
+        gui = MockGUI()
+        gui.skin_variant_override = None
+
+        UIConfigLoader(gui).load(ui_config_file)
+
+        assert gui.annotation_skin.entries[0].line_color == LColor(0, 0, 1, 1)

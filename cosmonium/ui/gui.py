@@ -75,6 +75,7 @@ class Gui:
         self.ui_config_file = None
         self.skin = None
         self.skin_file = None
+        self.annotation_skin = None
         self.skin_variants = {}
         self.active_skin_variant = None
         self.skin_variant_override = cosmonium.app_config.skin_variant
@@ -100,7 +101,9 @@ class Gui:
         # Initialize managers
         self.window_manager = WindowManager(self)
         self.window_manager.register_instance(self.window_manager)
-        self.theme_manager = ThemeManager(self, self.skin, self.skin_variants, self.active_skin_variant)
+        self.theme_manager = ThemeManager(
+            self, self.skin, self.skin_variants, self.active_skin_variant, self.annotation_skin
+        )
 
         # Initialize overlay manager (replaces Huds)
         self.hud = OverlayManager(self, self.hud_config, self.dock_config)

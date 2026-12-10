@@ -132,9 +132,8 @@ class Preferences(ParamEditor):
             ParametersGroup(
                 _('Fonts'),
                 [
-                    SettingParameter(_("Label size"), 'label_size', UserParameter.TYPE_INT, [4, 32]),
                     SettingParameter(
-                        _("Constellation label size"), 'constellations_label_size', UserParameter.TYPE_INT, [4, 32]
+                        _("Label size multiplier"), 'label_size_multiplier', UserParameter.TYPE_FLOAT, [0.5, 3]
                     ),
                 ],
             ),

@@ -1,4 +1,5 @@
 skin: skin.yaml
+annotations: annotations.yaml
 skin_variants:
   dark: skins/dark.yaml
   light: skins/light.yaml

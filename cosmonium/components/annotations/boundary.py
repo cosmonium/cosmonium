@@ -29,7 +29,6 @@ from panda3d.core import (
 )
 
 from ... import settings
-from ...bodyclass import bodyClasses
 from ...foundation import VisibleObject
 from ...utils import srgb_to_linear
 from .lines import FlatLinesShader, LineStrips
@@ -38,11 +37,8 @@ from .lines import FlatLinesShader, LineStrips
 class Boundary(VisibleObject):
     lines_shader = None
 
-    def __init__(self, name, points=[], color=None):
+    def __init__(self, name, points=[]):
         VisibleObject.__init__(self, name)
-        if color is None:
-            color = bodyClasses.get_orbit_color('boundary')
-        self.color = color
         self.points = points
 
     def check_settings(self):
@@ -72,8 +68,8 @@ class Boundary(VisibleObject):
         self.node = GeomNode("boundary")
         self.node.add_geom(self.geom)
         self.instance = NodePath(self.node)
-        self.instance.set_color(srgb_to_linear(self.color))
-        self.lines_shader.apply(self, self.instance, settings.boundary_thickness)
+        self.instance.set_color(srgb_to_linear(self.context.annotation_style.get_line_color('boundary')))
+        self.lines_shader.apply(self, self.instance, self.context.annotation_style.get_line_width('boundary'))
         self.instance.reparent_to(self.scene_anchor.unshifted_instance)
         self.instance.set_bin('background', settings.boundaries_depth)
         self.instance.node().set_bounds(OmniBoundingVolume())
