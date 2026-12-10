@@ -35,7 +35,10 @@ def slerp(qa, qb, t):
     halfTheta = acos(cosHalfTheta)
     sinHalfTheta = sqrt(1.0 - cosHalfTheta * cosHalfTheta)
     if abs(sinHalfTheta) < 0.001:
-        return (qa + qb) / 2
+        # The quaternions are almost identical, fall back on a normalized linear interpolation
+        result = qa * (1 - t) + qb * t
+        result.normalize()
+        return result
     ratioA = sin((1 - t) * halfTheta) / sinHalfTheta
     ratioB = sin(t * halfTheta) / sinHalfTheta
     return qa * ratioA + qb * ratioB
