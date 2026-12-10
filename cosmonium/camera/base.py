@@ -29,7 +29,7 @@ from .. import settings
 from ..astro.frame import AbsoluteReferenceFrame
 from ..engine.anchors import CameraAnchor
 from ..engine.frustum import InfiniteFrustum
-from ..mathutil.quaternion import relative_rotation
+from ..mathutil.quaternion import relative_rotation, slerp
 from ..ui.keybindings import KeyBindingsMixin
 
 
@@ -466,8 +466,8 @@ class BaseCameraController(KeyBindingsMixin, DirectObject):
             new_rot = abs_rotation
         return new_rot, angle
 
-    def do_rot(self, step, origin, delta):
-        rotation = origin + delta * step
+    def do_rot(self, step, origin, target):
+        rotation = slerp(origin, target, step)
         rotation.normalize()
         # TODO: should be relative to ship orientation
         self.set_local_orientation(rotation)
@@ -492,7 +492,7 @@ class BaseCameraController(KeyBindingsMixin, DirectObject):
                 toData=1,
                 duration=duration,
                 blendType='easeInOut',
-                extraArgs=[abs_rotation, new_rotation - abs_rotation],
+                extraArgs=[abs_rotation, new_rotation],
                 name=None,
             )
             self.current_interval.start()
