@@ -104,7 +104,7 @@ config = {
     'options': {
         'build_apps': {
             'requirements_path': requirements_path,
-            'platforms': ['manylinux1_x86_64', 'manylinux1_i686', 'macosx_10_9_x86_64'],
+            'platforms': [],
             'prefer_discrete_gpu': True,
             'include_patterns': [
                 'config/**',
@@ -163,9 +163,7 @@ config = {
         },
         'bdist_apps': {
             'installers': {
-                'manylinux1_x86_64': 'gztar',
-                'manylinux1_i686': 'gztar',
-                'macosx_10_9_x86_64': 'dmg',
+                'manylinux2014_x86_64': 'gztar',
                 'macosx_10_12_x86_64': 'dmg',
                 'macosx_12_0_arm64': 'dmg',
                 'win_amd64': 'nsis',
