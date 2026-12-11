@@ -98,6 +98,7 @@ INHERITED_PROPERTIES = (
     'font_style',
     'font_weight',
     'text_align',
+    'text_shadow',
 )
 
 # CSS-like alignment keywords, mapped to the alignment values understood by the DirectGuiLayout sizer.
@@ -571,6 +572,8 @@ class UISkinEntry:
                 **(self.get_font_parameters(element, skin) if not skip_font else {}),
             }
             self.add_content(parameters)
+            if self.text_shadow is not None:
+                parameters['shadow'] = self.text_shadow
         elif dgui_type == 'option-menu':
             # The option menu is scaled with its font size: the lengths set directly on the widget are fractions of it
             item = UIElement(parent=element, type_='button', class_='item')

@@ -632,6 +632,32 @@ class TestTextAlign:
         assert skin.get(element).text_align == 'right'
 
 
+class TestTextShadow:
+    """Tests for the `text-shadow` property."""
+
+    def test_text_shadow_is_added_to_the_style_of_an_onscreen_text(self):
+        skin = UISkin()
+        skin.add_entry(
+            make_entry(Selector('onscreen-text', None, None, None), text_shadow=(0, 0, 0, 1), font_size=_fixed(12))
+        )
+
+        assert skin.get_style(UIElement(type_='onscreen-text'))['shadow'] == (0, 0, 0, 1)
+
+    def test_text_shadow_is_left_out_when_unset(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector('onscreen-text', None, None, None), font_size=_fixed(12)))
+
+        assert 'shadow' not in skin.get_style(UIElement(type_='onscreen-text'))
+
+    def test_text_shadow_inherits_from_an_ancestor(self):
+        skin = UISkin()
+        skin.add_entry(make_entry(Selector(None, None, 'hud', None), text_shadow=(0, 0, 0, 1)))
+        parent = UIElement(type_='frame', class_='hud')
+        element = UIElement(type_='onscreen-text', parent=parent)
+
+        assert skin.get(element).text_shadow == (0, 0, 0, 1)
+
+
 class TestSizerStyle:
     """Tests for the layout parameters a sizer and its cells take from the skin."""
 

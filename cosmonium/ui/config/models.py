@@ -476,6 +476,9 @@ class SkinEntryConfig(ConfigBase):
     font_style: Optional[str] = Field(None, description="Font style (e.g., 'italic')")
     font_weight: Optional[str] = Field(None, description="Font weight (e.g., 'bold')")
     text_align: Optional[TextAlignLiteral] = Field(None, description="Alignment of the text inside the element")
+    text_shadow: Optional[Union[str, List[float]]] = Field(
+        None, description="Color of the shadow drawn behind on-screen texts (hex string or RGB list)"
+    )
     align: Optional[AlignLiteral] = Field(None, description="Vertical alignment of the element in its cell")
     justify: Optional[JustifyLiteral] = Field(None, description="Horizontal alignment of the element in its cell")
     margin: Optional[Union[LengthValue, List[LengthValue]]] = Field(
