@@ -170,6 +170,7 @@ dock:
         gap: 2px
         widgets:
           - type: text
+            id: dock-date
             text: '{time.date}'
           - type: text
             justify: left

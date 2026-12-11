@@ -588,6 +588,10 @@
   text-color: var(text-secondary)
   font-size: 11px
 
+- element: label
+  id: dock-date
+  width: 14em
+
 - element: button
   parent:
     class: dock
