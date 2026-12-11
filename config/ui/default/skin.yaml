@@ -585,6 +585,7 @@
 - element: label
   parent:
     class: dock
+  background-color: var(transparent)
   text-color: var(text-secondary)
   font-size: 11px
 
