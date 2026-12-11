@@ -198,7 +198,7 @@ bdist: build-version $(BUILD_REQ)
 bclean:
 	rm -rf build/
 
-DIST_FILES=$(patsubst dist/%, %, $(wildcard dist/*.zip dist/*.tar.gz dist/*.exe dist/*.toto))
+DIST_FILES=$(patsubst dist/%, %, $(wildcard dist/*.zip dist/*.tar.gz dist/*.exe dist/*.dmg))
 shasum:
 	cd dist && for file in $(DIST_FILES); do shasum -a 512 $$file > $$file.sha512; done
 
@@ -207,6 +207,9 @@ create-manylinux2014:
 
 build-manylinux2014:
 	docker run --rm -v `pwd`:/app cosmonium-manylinux2024-builder /app/tools/build-manylinux2014.sh
+
+release-manylinux2014:
+	docker run --rm -v `pwd`:/app cosmonium-manylinux2024-builder /app/tools/release-manylinux2014.sh
 
 tests:
 	pytest tests/

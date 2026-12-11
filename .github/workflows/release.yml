@@ -1,0 +1,210 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  PANDA3D_RELEASE: cosmonium-v1.11.0.dev3918-g3c852c8d72
+  PANDA3D_VERSION: 1.11.0.dev3918
+
+jobs:
+  release-linux:
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        # The full history and the tags are needed to compute the version of the build
+        fetch-depth: 0
+    - name: Checkout submodules
+      run: |
+        git submodule sync --recursive
+        git submodule update --init --force --recursive --depth=1
+    - name: Build manylinux2014 builder image
+      run: |
+        make create-manylinux2014
+    - name: Build and package release (manylinux2014)
+      run: |
+        make release-manylinux2014
+    - name: Test binary
+      run: |
+        cd build/manylinux2014_x86_64
+        ./cosmonium --test-start
+    - name: Upload release assets
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ github.ref_name }}
+        prerelease: ${{ contains(github.ref_name, 'dev') }}
+        generate_release_notes: true
+        files: |
+          dist/*.tar.gz
+          dist/*.tar.gz.sha512
+
+  release-windows:
+    # Windows-2022 provides Visual Studio 2017
+    runs-on: windows-2022
+    env:
+      CMAKE_GENERATOR: Visual Studio 17 2022
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        # The full history and the tags are needed to compute the version of the build
+        fetch-depth: 0
+    - name: Checkout submodules
+      run: |
+        git submodule sync --recursive
+        git submodule update --init --force --recursive --depth=1
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.10'
+    - name: Set up MSVC
+      uses: ilammy/msvc-dev-cmd@v1
+    - name: Install make, gettext and NSIS
+      run: |
+        choco install -y make gettext nsis
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        # makensis is needed to build the installer
+        Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files (x86)\NSIS"
+        # msgfmt is needed to compile the translations
+        $msgfmt = Get-ChildItem -Path "C:\Program Files\gettext-iconv", "C:\ProgramData\chocolatey\lib\gettext" -Recurse -Filter msgfmt.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $msgfmt) { throw "msgfmt.exe not found" }
+        Add-Content -Path $env:GITHUB_PATH -Value $msgfmt.DirectoryName
+    - name: Install Panda3D SDK
+      shell: powershell
+      run: |
+        $wc = New-Object System.Net.WebClient
+        $wc.DownloadFile("https://github.com/cosmonium/panda3d/releases/download/$env:PANDA3D_RELEASE/Panda3D-$env:PANDA3D_VERSION-py3.10-x64.exe", "$env:RUNNER_TEMP\Panda3D-SDK-x64.exe")
+        Start-Process -FilePath "$env:RUNNER_TEMP\Panda3D-SDK-x64.exe" -ArgumentList "/S", "/D=C:\Panda3D-$env:PANDA3D_VERSION-x64" -Wait
+        $wc.DownloadFile("https://www.panda3d.org/download/panda3d-1.10.16/panda3d-1.10.16-tools-win64.zip", "$env:RUNNER_TEMP\thirdparty-tools.zip")
+        Expand-Archive -Path "$env:RUNNER_TEMP\thirdparty-tools.zip" -DestinationPath "$env:RUNNER_TEMP\thirdparty-tools"
+        Move-Item -Path "$env:RUNNER_TEMP\thirdparty-tools\panda3d-1.10.16\thirdparty" -Destination "C:\Panda3D-$env:PANDA3D_VERSION-x64\thirdparty"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    - name: Build and package release
+      run: |
+        # PowerShell does not stop on a failing command, the exit code of each command must be checked
+        make PYTHON=python RELEASE=1 OS_SDK=10.0.19041.0 build
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        make PYTHON=python RELEASE=1 OS_SDK=10.0.19041.0 bdist
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: Checksum artifacts
+      shell: powershell
+      run: |
+        $installers = Get-ChildItem dist\*.exe
+        if (-not $installers) { throw "No installer was built" }
+        $installers | ForEach-Object {
+          $hash = (Get-FileHash $_.FullName -Algorithm SHA512).Hash.ToLower()
+          "$hash  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha512"
+        }
+    - name: Test binary
+      run: |
+        cd build/win_amd64
+        ./cosmonium.exe --test-start | Out-Null
+    - name: Upload release assets
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ github.ref_name }}
+        prerelease: ${{ contains(github.ref_name, 'dev') }}
+        files: |
+          dist/*.exe
+          dist/*.exe.sha512
+
+  release-macos:
+    runs-on: macos-15-intel
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        # The full history and the tags are needed to compute the version of the build
+        fetch-depth: 0
+    - name: Checkout submodules
+      run: |
+        git submodule sync --recursive
+        git submodule update --init --force --recursive --depth=1
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: 3.10.19
+    - name: Install Panda3D SDK
+      run: |
+        curl -fL "https://github.com/cosmonium/panda3d/releases/download/${PANDA3D_RELEASE}/Panda3D-${PANDA3D_VERSION}-py3.10.dmg" -o "$RUNNER_TEMP/Panda3D-SDK.dmg"
+        MOUNT_DIR="$RUNNER_TEMP/panda3d-sdk"
+        mkdir -p "$MOUNT_DIR"
+        hdiutil attach "$RUNNER_TEMP/Panda3D-SDK.dmg" -nobrowse -noautoopen -mountpoint "$MOUNT_DIR"
+        # The SDK is distributed as a metapackage (.mpkg)
+        PKG=$(find "$MOUNT_DIR" -maxdepth 2 -iname "*.mpkg" | head -1)
+        if [ -z "$PKG" ]; then
+          echo "No package found in the Panda3D SDK image:"
+          ls -R "$MOUNT_DIR"
+          exit 1
+        fi
+        # The C++ headers, needed to build the C++ module, are not selected by default, and the Python bindings are
+        # only selected if a Python 3.10 interpreter is found in a standard location, which is not the case with
+        # setup-python, so we need to explicitly select the components we want to install.
+        cat > "$RUNNER_TEMP/panda3d-choices.xml" <<'EOF'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <array>
+          <dict>
+            <key>choiceIdentifier</key>
+            <string>pybindings3.10</string>
+            <key>choiceAttribute</key>
+            <string>selected</string>
+            <key>attributeSetting</key>
+            <integer>1</integer>
+          </dict>
+          <dict>
+            <key>choiceIdentifier</key>
+            <string>headers</string>
+            <key>choiceAttribute</key>
+            <string>selected</string>
+            <key>attributeSetting</key>
+            <integer>1</integer>
+          </dict>
+        </array>
+        </plist>
+        EOF
+        sudo installer -pkg "$PKG" -target / -applyChoiceChangesXML "$RUNNER_TEMP/panda3d-choices.xml"
+        hdiutil detach "$MOUNT_DIR"
+        # The SDK registers its Python modules with .pth files that are not read by the Python installed by setup-python
+        echo "PYTHONPATH=/Library/Developer/Panda3D" >> "$GITHUB_ENV"
+        if ! PYTHONPATH=/Library/Developer/Panda3D python -c "import panda3d.core; print(panda3d.core.PandaSystem.get_version_string())"; then
+          echo "The Panda3D Python modules are not available:"
+          ls -R /Library/Developer/Panda3D/panda3d
+          exit 1
+        fi
+    - name: Install gettext
+      run: |
+        brew install gettext
+        echo "$(brew --prefix gettext)/bin" >> "$GITHUB_PATH"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    - name: Build and package release
+      run: |
+        make PYTHON=python3 PLATFORM=macosx_10_12_x86_64 RELEASE=1 build
+        make PYTHON=python3 PLATFORM=macosx_10_12_x86_64 RELEASE=1 bdist
+        make shasum
+    - name: Test binary
+      run: |
+        cd build/macosx_10_12_x86_64/cosmonium.app/Contents/MacOS
+        ./cosmonium --test-start
+    - name: Upload release assets
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ github.ref_name }}
+        prerelease: ${{ contains(github.ref_name, 'dev') }}
+        files: |
+          dist/*.dmg
+          dist/*.dmg.sha512
