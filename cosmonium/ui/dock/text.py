@@ -49,6 +49,7 @@ class TextDockWidget(DGuiDockWidget):
         self.text_align = text_align
         self.template = template
         self.text_align = text_align
+        self.min_width = 0
         self.text = None
 
     def create(self, dock: Dock, parent, messenger, skin: UISkin) -> DirectGuiWidget:
@@ -58,6 +59,9 @@ class TextDockWidget(DGuiDockWidget):
         # Text align to the left unless the skin or the widget configuration says otherwise
         style.setdefault('text_align', TextNode.A_boxed_left)
         self.text = ""
+        # The `width` of the skin is the minimum width of the widget, so that it does not resize with its text
+        width = skin.get(self.element).width
+        self.min_width = width(self.element, skin) if width is not None else 0
         label = DirectLabel(**style, text=self.text, textMayChange=True)
         decorate_widget(label, self.element, skin)
         return label
@@ -68,6 +72,8 @@ class TextDockWidget(DGuiDockWidget):
         if text != self.text:
             self.widget.dgui_obj['text'] = text
             self.widget.reset_frame_size()
+            width, height = self.widget.min_size
+            self.widget.min_size = (max(width, self.min_width), height)
             self.text = text
             has_changed = True
         return has_changed
