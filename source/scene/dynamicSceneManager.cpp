@@ -51,7 +51,7 @@ DynamicSceneManager::DynamicSceneManager(NodePath render) :
 {
   Settings *settings = Settings::get_global_ptr();
   near_plane = settings->default_near_plane;
-  if (settings->infinite_far_plane && !settings->inverse_z) {
+  if (settings->infinite_far_plane) {
       far_plane = std::numeric_limits<double>::infinity();
   } else {
       far_plane = settings->default_far_plane;

@@ -112,7 +112,7 @@ class StaticSceneManager(SceneManagerBase):
         self.inverse_z = settings.use_inverse_z
         self.near_plane = settings.near_plane
         self.infinite_far_plane = settings.infinite_far_plane
-        if self.infinite_far_plane and not self.inverse_z:
+        if self.infinite_far_plane:
             self.far_plane = float('inf')
         else:
             self.far_plane = settings.far_plane
