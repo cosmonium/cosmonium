@@ -52,6 +52,7 @@ class WideLineLightingModel(LightingModelBase):
         blend_mode: TransparencyBlend = TransparencyBlend.TB_Alpha,
         glow_mode: bool = False,
         enable_fade: bool = False,
+        enable_vertex_color: bool = False,
     ):
         """
         Initialize the wide line lighting model.
@@ -62,16 +63,22 @@ class WideLineLightingModel(LightingModelBase):
                 When True: anti-aliased core with a soft glow halo.
                 When False: AA-only, flat opaque core with an anti-aliased edge.
             enable_fade: When True, line fade is enabled, allowing per-vertex fade values.
+            enable_vertex_color:
+                When True, the color of the line is multiplied by the per-vertex color, including its alpha.
+                (Note: It should have been in surface_color, but the appearance code does not support it yet).
         """
         super().__init__()
         self.blend_mode = blend_mode
         self.glow_mode = glow_mode
         self.enable_fade = enable_fade
+        self.enable_vertex_color = enable_vertex_color
 
     def get_id(self):
         base = "wl-glow" if self.glow_mode else "wl-aa"
         if self.enable_fade:
             base += "-fade"
+        if self.enable_vertex_color:
+            base += "-color"
         return base
 
     def fragment_uniforms(self, code):
@@ -123,6 +130,8 @@ vec3 line_overexposure(vec3 color) {
             code.append("    total_diffuse_color = surface_color;")
         else:
             code.append("    total_diffuse_color = vec4(1.0);")
+        if self.enable_vertex_color:
+            code.append("    total_diffuse_color *= line_vertex_color;")
         code.append("""
     // dist_px: distance from line centre in screen pixels
     float dist_px = line_distance;

@@ -81,16 +81,23 @@ class FlatLinesShader:
 
     When enable_fade is True, the vertex data must also contain a "fade" column, a per-vertex factor applied to the
     lines.
+    When enable_vertex_color is True, the vertex data must also contain a "color" column, the per-vertex color of the
+    lines.
     """
 
-    def __init__(self, enable_fade: bool = False) -> None:
-        # Per-vertex color is not yet supported by WideLineGeometryControl.
-        self.appearance = ModelAppearance(vertex_color=False, attribute_color=True)
+    def __init__(self, enable_fade: bool = False, enable_vertex_color: bool = False) -> None:
+        # The vertex color is handled by the geometry control, as it must go through the geometry shader
+        self.appearance = ModelAppearance(vertex_color=False, attribute_color=not enable_vertex_color)
         self.appearance.transparency_blend = TransparencyBlend.TB_PremultipliedAlpha
         lighting_model = WideLineLightingModel(
-            self.appearance.transparency_blend, glow_mode=False, enable_fade=enable_fade
+            self.appearance.transparency_blend,
+            glow_mode=False,
+            enable_fade=enable_fade,
+            enable_vertex_color=enable_vertex_color,
         )
-        geometry_control = WideLineGeometryControl(enable_fade=enable_fade, adjacency=True)
+        geometry_control = WideLineGeometryControl(
+            enable_fade=enable_fade, adjacency=True, enable_vertex_color=enable_vertex_color
+        )
         self.shader = RenderingShader(lighting_model=lighting_model, geometry_control=geometry_control)
         self.shader.color_picking = False
         self.shader.create(None, self.appearance)

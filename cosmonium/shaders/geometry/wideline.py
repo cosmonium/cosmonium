@@ -29,7 +29,7 @@ class WideLineGeometryControl(GeometryControl):
     """Geometry control that expands line segments into camera-facing quads.
 
     This component contributes to three shader stages:
-    - Vertex shader: passes per-vertex fade values through to the geometry shader.
+    - Vertex shader: passes the optional per-vertex fade values and colors through to the geometry shader.
     - Geometry shader: clips the segments against the view frustum, then expands them
       into screen-aligned quads with per-pixel line coordinates.
     - Fragment shader: computes line_distance, the distance in pixels from the fragment to
@@ -52,6 +52,10 @@ class WideLineGeometryControl(GeometryControl):
     is not precise enough near the far plane of a region with a large far/near ratio, the GPU would
     clip the segment at a slightly different depth than the next region, leaving a gap in the line.
 
+    The optional per-vertex fade and color are interpolated along the segments. They are read from the vertex columns
+    named "fade" (one float, multiplies the opacity of the line) and "color", they must exist in the vertex data when
+    enabled.
+
     Shader uniforms:
     - vec2 win_size: size of the render target in pixels.
     - vec2 region_near_far: near and far distances of the scene or of the depth region, the far
@@ -62,10 +66,11 @@ class WideLineGeometryControl(GeometryControl):
       The other components may be used by the lighting model.
     """
 
-    def __init__(self, enable_fade: bool = True, adjacency: bool = False):
+    def __init__(self, enable_fade: bool = True, adjacency: bool = False, enable_vertex_color: bool = False):
         GeometryControl.__init__(self)
         self.enable_fade = enable_fade
         self.adjacency = adjacency
+        self.enable_vertex_color = enable_vertex_color
 
     def get_id(self):
         base = "wlgc"
@@ -73,6 +78,8 @@ class WideLineGeometryControl(GeometryControl):
             base += "-adj"
         if self.enable_fade:
             base += "-fade"
+        if self.enable_vertex_color:
+            base += "-color"
         return base
 
     # Vertex shader contributions
@@ -80,14 +87,20 @@ class WideLineGeometryControl(GeometryControl):
     def vertex_inputs(self, code):
         if self.enable_fade:
             code.append('in float fade;')
+        if self.enable_vertex_color:
+            code.append('in vec4 p3d_Color;')
 
     def vertex_outputs(self, code):
         if self.enable_fade:
             code.append('out float vertex_fade;')
+        if self.enable_vertex_color:
+            code.append('out vec4 vertex_line_color;')
 
     def vertex_shader(self, code):
         if self.enable_fade:
             code.append("vertex_fade = fade;")
+        if self.enable_vertex_color:
+            code.append("vertex_line_color = p3d_Color;")
 
     # Fragment shader contributions
 
@@ -104,6 +117,8 @@ flat in vec4 line_neighbours;
 """)
         if self.enable_fade:
             code.append("noperspective in float line_fade;")
+        if self.enable_vertex_color:
+            code.append("noperspective in vec4 line_vertex_color;")
 
     def fragment_extra(self, code):
         code.append("""
@@ -153,6 +168,11 @@ uniform vec2 region_near_far;
 // Fade value per vertex (0.0 = fully transparent, 1.0 = fully opaque)
 in float vertex_fade[];
 """)
+        if self.enable_vertex_color:
+            code.append("""
+// Color per vertex
+in vec4 vertex_line_color[];
+""")
 
     def geometry_outputs(self, code):
         code.append("""
@@ -169,6 +189,11 @@ flat out vec4 line_neighbours;
             code.append("""
 // Fade value along line length
 noperspective out float line_fade;
+""")
+        if self.enable_vertex_color:
+            code.append("""
+// Color along line length
+noperspective out vec4 line_vertex_color;
 """)
 
     def geometry_extra(self, code):
@@ -250,6 +275,9 @@ bool neighbour_segment(vec4 joint, vec4 other, out vec2 delta) {
             if self.enable_fade:
                 code.append("    float fade0 = vertex_fade[1];")
                 code.append("    float fade1 = vertex_fade[2];")
+            if self.enable_vertex_color:
+                code.append("    vec4 color0 = vertex_line_color[1];")
+                code.append("    vec4 color1 = vertex_line_color[2];")
         else:
             code.append("""
     vec4 p0_clip = gl_in[0].gl_Position;
@@ -258,6 +286,9 @@ bool neighbour_segment(vec4 joint, vec4 other, out vec2 delta) {
             if self.enable_fade:
                 code.append("    float fade0 = vertex_fade[0];")
                 code.append("    float fade1 = vertex_fade[1];")
+            if self.enable_vertex_color:
+                code.append("    vec4 color0 = vertex_line_color[0];")
+                code.append("    vec4 color1 = vertex_line_color[1];")
         code.append("""
     // Core half-width plus glow and antialiasing margin in screen pixels
     float core_half_px = 0.5 * max(wide_line_parameters.x, 1.0);
@@ -325,6 +356,11 @@ bool neighbour_segment(vec4 joint, vec4 other, out vec2 delta) {
     float line_fade0 = mix(fade0, fade1, t0);
     float line_fade1 = mix(fade0, fade1, t1);
 """)
+        if self.enable_vertex_color:
+            code.append("""
+    vec4 line_color0 = mix(color0, color1, t0);
+    vec4 line_color1 = mix(color0, color1, t1);
+""")
         # The quad is emitted counter-clockwise on screen so it is not removed by face culling.
         # Note: The quad is flat on screen and its depth is linear in screen space, so its corners are emitted with
         # w = 1. With very different w at both ends, some drivers do not interpolate the line coordinates
@@ -342,5 +378,7 @@ bool neighbour_segment(vec4 joint, vec4 other, out vec2 delta) {
             code.append("    line_neighbours = vec4(local_prev, local_next);")
             if self.enable_fade:
                 code.append(f"    line_fade = line_fade{point};")
+            if self.enable_vertex_color:
+                code.append(f"    line_vertex_color = line_color{point};")
             code.append("    EmitVertex();")
         code.append("    EndPrimitive();")

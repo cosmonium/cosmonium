@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from panda3d.core import GeomLinestripsAdjacency
 
-from cosmonium.components.annotations.lines import LineStrips
+from cosmonium.components.annotations.lines import FlatLinesShader, LineStrips
 
 
 def primitive_strips(primitive):
@@ -64,3 +64,13 @@ class TestLineStrips:
         strips.add_strip(0, 1)
         strips.add_strip(1, 2, closed=True)
         assert strips.strips == [(1, 2, False)]
+
+
+class TestWideLinesVertexColor:
+    """Test the optional per-vertex color of the wide lines."""
+
+    def test_flat_lines_shader_vertex_color(self):
+        shader = FlatLinesShader(enable_fade=True, enable_vertex_color=True)
+        assert shader.shader.geometry_control.enable_vertex_color
+        assert shader.shader.lighting_model.enable_vertex_color
+        assert not shader.appearance.has_attribute_color
