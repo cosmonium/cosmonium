@@ -1,10 +1,16 @@
 name: build
-on: [push, pull_request]
+on:
+  push:
+    # Don't run CI twice on tags: tags are built by the release workflow,
+    # and the commit they point to is already built by its branch push
+    tags-ignore:
+      - '**'
+  pull_request:
 permissions:
   contents: read
 jobs:
   build-linux:
-    if: "! contains(github.ref, 'copilot/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name)"
+    if: "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name"
     runs-on: ubuntu-22.04
     steps:
     - name: Checkout repository
@@ -46,7 +52,7 @@ jobs:
         path: ~/.local/state/cosmonium/log/output.log
 
   build-macos:
-    if: "! contains(github.ref, 'copilot/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name)"
+    if: "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name"
     runs-on: macos-15-intel
     steps:
     - name: Checkout repository
@@ -92,7 +98,7 @@ jobs:
         path: ~/Library/Logs/cosmonium/output.log
 
   build-windows:
-    if: "! contains(github.ref, 'copilot/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name)"
+    if: "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name"
     runs-on: windows-latest
     steps:
     - name: Checkout repository
