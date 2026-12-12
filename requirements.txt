@@ -1,19 +1,11 @@
 # panda3d-1.11.0.dev3849 must be manually installed from https://archive.panda3d.org/simple or from SDK
 
 # cefpython3 147 is only available yet as development wheels on GitHub
+# Ths linux wheel is commented out as we release using manylinux2014, it must be manually installed
 # The macOS wheels are not available for x86
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp310-cp310-linux_x86_64.whl ; python_version == "3.10" and sys_platform == 'linux'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp311-cp311-linux_x86_64.whl ; python_version == "3.11" and sys_platform == 'linux'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp312-cp312-linux_x86_64.whl ; python_version == "3.12" and sys_platform == 'linux'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp313-cp313-linux_x86_64.whl ; python_version == "3.13" and sys_platform == 'linux'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp310-cp310-win_amd64.whl ; python_version == "3.10" and sys_platform == 'win32'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp311-cp311-win_amd64.whl ; python_version == "3.11" and sys_platform == 'win32'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp312-cp312-win_amd64.whl ; python_version == "3.12" and sys_platform == 'win32'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp313-cp313-win_amd64.whl ; python_version == "3.13" and sys_platform == 'win32'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp310-cp310-macosx_12_0_arm64.whl ; python_version == "3.10" and sys_platform == 'darwin' and platform_machine == 'arm64'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp311-cp311-macosx_12_0_arm64.whl ; python_version == "3.11" and sys_platform == 'darwin' and platform_machine == 'arm64'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp312-cp312-macosx_12_0_arm64.whl ; python_version == "3.12" and sys_platform == 'darwin' and platform_machine == 'arm64'
-cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1264/cefpython3-147.0.dev1264%2Bgbfa8b01-cp313-cp313-macosx_12_0_arm64.whl ; python_version == "3.13" and sys_platform == 'darwin' and platform_machine == 'arm64'
+# cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1324/cefpython3-147.0.dev1324-cp310.cp311.cp312.cp313.cp314-cp310.cp311.cp312.cp313.cp314-manylinux_2_34_x86_64.whl ; sys_platform == 'linux' and platform_machine == 'x86_64'
+cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1324/cefpython3-147.0.dev1324-cp310.cp311.cp312.cp313.cp314-cp310.cp311.cp312.cp313.cp314-win_amd64.whl ; sys_platform == 'win32'
+cefpython3 @ https://github.com/cztomczak/cefpython/releases/download/v147.0.dev1324/cefpython3-147.0.dev1324-cp310.cp311.cp312.cp313.cp314-cp310.cp311.cp312.cp313.cp314-macosx_12_0_arm64.whl ; sys_platform == 'darwin' and platform_machine == 'arm64'
 
 jdcal == 1.4.1
 
