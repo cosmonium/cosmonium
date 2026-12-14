@@ -1,7 +1,7 @@
 /*
  * This file is part of Cosmonium.
  *
- * Copyright (C) 2018-2022 Laurent Deru.
+ * Copyright (C) 2018-2026 Laurent Deru.
  *
  * Cosmonium is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,10 +20,10 @@
 #ifndef SCENE_REGION_H
 #define SCENE_REGION_H
 
-#include "referenceCount.h"
 #include "pandabase.h"
-#include "nodePath.h"
 #include "luse.h"
+#include "referenceCount.h"
+#include "nodePath.h"
 #include "type_utils.h"
 #include "sceneAnchorCollection.h"
 
