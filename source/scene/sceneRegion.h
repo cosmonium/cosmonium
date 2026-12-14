@@ -27,12 +27,8 @@
 #include "type_utils.h"
 #include "sceneAnchorCollection.h"
 
-class AnchorBase;
-class Camera;
 class CameraHolder;
 class CollisionHandlerQueue;
-class DisplayRegion;
-class GrahicsOoutput;
 class RenderPass;
 class RenderState;
 class SceneAnchor;
