@@ -17,6 +17,9 @@ else
     PANDA3D_VERSION=$(PANDA3D_BASE_VERSION).dev3849
 endif
 
+# Test which version of shasum command is available.
+SHA512SUM=$(shell command -v shasum >/dev/null 2>&1 && echo "shasum -a 512" || echo "sha512sum")
+
 BASE_VERSION=0.2.1.1
 TAG_VERSION=0.3.0
 COUNT=$(shell git rev-list --count v$(BASE_VERSION)..HEAD)
@@ -200,7 +203,7 @@ bclean:
 
 DIST_FILES=$(patsubst dist/%, %, $(wildcard dist/*.zip dist/*.tar.gz dist/*.exe dist/*.dmg))
 shasum:
-	cd dist && for file in $(DIST_FILES); do shasum -a 512 $$file > $$file.sha512; done
+	cd dist && for file in $(DIST_FILES); do $(SHA512SUM) $$file > $$file.sha512; done
 
 create-manylinux2014:
 	docker build -t cosmonium-manylinux2024-builder -f tools/docker/Dockerfile.manylinux2014 tools
