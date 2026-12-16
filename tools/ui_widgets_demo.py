@@ -37,7 +37,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 # Add the parent directory to be able to load Cosmonium modules
 sys.path.insert(0, ROOT)
 # Add tha path of the C++ modules of Cosmonium (not needed but avoid warnings)
-sys.path.insert(1, os.path.join(ROOT, 'lib'))
+from cosmonium.libdir import get_lib_dir  # noqa: E402
+
+sys.path.insert(1, os.path.join(ROOT, get_lib_dir()))
 # Add tha path of the third-party modules
 sys.path.insert(1, os.path.join(ROOT, 'third-party'))
 

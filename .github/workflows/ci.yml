@@ -81,7 +81,7 @@ jobs:
       run: |
         echo "panda3d-1.11.0-cp310-cp310-macosx_10_9_x86_64.whl" > requirements-tmp.txt
         cat requirements.txt >> requirements-tmp.txt
-        python setup.py bdist_apps -p macosx_10_12_x86_64 -r requirements-tmp.txt
+        python setup.py bdist_apps -p macosx_10_12_x86_64 -r requirements-tmp.txt --allow-missing-engine
     - name: Test binary
       run: |
         cd build/macosx_10_12_x86_64/cosmonium.app/Contents/MacOS
@@ -129,7 +129,7 @@ jobs:
       run: |
         echo "panda3d-1.11.0+fp64-cp310-cp310-win_amd64.whl" > requirements-tmp.txt
         cat requirements.txt >> requirements-tmp.txt
-        python setup.py bdist_apps -p win_amd64 -r requirements-tmp.txt
+        python setup.py bdist_apps -p win_amd64 -r requirements-tmp.txt --allow-missing-engine
     - name: Test binary
       run: |
         cd build/win_amd64

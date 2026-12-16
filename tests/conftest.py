@@ -29,9 +29,9 @@ import sys
 
 import pytest
 
-# Add lib/ directory to import path to be able to load the c++ libraries
+# Add the directory of the C++ libraries to the import path
 # Temporarily disabled as some tests fails with C++ library
-# sys.path.insert(1, os.path.join(os.path.dirname(__file__),'../lib'))
+# sys.path.insert(1, os.path.join(os.path.dirname(__file__), '..', get_lib_dir()))
 
 # Add third-party/ directory to import path to be able to load the external libraries
 sys.path.insert(1, os.path.join(os.path.dirname(__file__), '../third-party'))

@@ -96,6 +96,9 @@ ifeq ($(PLATFORM),)
     $(error "Unknown platform !")
 endif
 
+# Retrieve the library directory for the current platform
+LIB_DIR=$(shell $(PYTHON) -m cosmonium.libdir $(PLATFORM))
+
 ifeq ($(TARGET_PLATFORM),)
   TARGET_PLATFORM=$(PLATFORM)
 endif
@@ -116,12 +119,13 @@ endif
 build: build-version build-source update-mo update-ui-mo update-data-mo
 
 build-source:
+	$(if $(LIB_DIR),,$(error "Could not determine the library directory for $(PLATFORM)"))
 	cd source && "$(MAKE)" $(SOURCE_TARGET) PYTHON="$(PYTHON)" OPTIONS="$(SOURCE_OPTIONS)"
-	@mkdir -p lib/
+	@mkdir -p $(LIB_DIR)/
 ifeq ($(OS),Windows_NT)
-	@mv -f source/*.pyd lib/
+	@mv -f source/*.pyd $(LIB_DIR)/
 else
-	@mv -f source/*.so lib/
+	@mv -f source/*.so $(LIB_DIR)/
 endif
 
 update-pot:
@@ -163,9 +167,9 @@ clean:
 	@cd source && "$(MAKE)" clean
 	@rm -f cosmonium/buildversion.py
 ifeq ($(OS),Windows_NT)
-	@rm -f lib/*.pyd
+	@rm -f $(LIB_DIR)/*.pyd
 else
-	@rm -f lib/*.so
+	@rm -f $(LIB_DIR)/*.so
 endif
 
 BUILD_REQ:=

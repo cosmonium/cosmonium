@@ -18,15 +18,17 @@
 #
 
 
+import glob
+import os
+import subprocess
 import sys
 
 from setuptools import setup
 
+from cosmonium.libdir import get_lib_dir
 from cosmonium.version import version_str
 from tools.dist.commands import bdist_apps_dmg
 
-# Add lib/ directory to import path to be able to load the c++ libraries
-sys.path.insert(0, 'lib')
 # Add third-party/ directory to import path to be able to load the external libraries
 sys.path.insert(0, 'third-party')
 # CEFPanda and glTF modules aree not at top level
@@ -47,6 +49,24 @@ def get_log_filename(platform):
         return '$HOME/Library/Logs/{}/output.log'.format(app_name)
     else:
         return '$HOME/.local/state/{}/log/output.log'.format(app_name)
+
+
+def check_library(target_platform, allow_missing_engine):
+    engines = glob.glob(os.path.join(lib_dir, 'cosmonium_engine*.so'))
+    engines += glob.glob(os.path.join(lib_dir, 'cosmonium_engine*.pyd'))
+    if not engines and not allow_missing_engine:
+        print(f"No C++ module in {lib_dir}, build it first or use --allow-missing-engine !")
+        exit(1)
+    if target_platform.startswith('macos'):
+        for engine in engines:
+            dependencies = subprocess.check_output(['otool', '-L', engine], text=True).splitlines()[1:]
+            local = [dep for dep in dependencies if dep.strip().startswith('/')]
+            local = [dep for dep in local if not dep.strip().startswith(('/usr/lib/', '/System/'))]
+            if local:
+                print(f"{engine} refers to local libraries and can not be bundled:")
+                print('\n'.join(local))
+                print("Build it again with RELEASE=1 !")
+                exit(1)
 
 
 # Default to the host platform unless a target platform is given with -p
@@ -99,6 +119,15 @@ for index, arg in enumerate(sys.argv):
         else:
             pass
         break
+
+# Add the directory of the C++ libraries of the target platform
+lib_dir = get_lib_dir(target_platform)
+sys.path.insert(0, lib_dir)
+
+allow_missing_engine = '--allow-missing-engine' in sys.argv
+if allow_missing_engine:
+    sys.argv.remove('--allow-missing-engine')
+check_library(target_platform, allow_missing_engine)
 
 log_filename = get_log_filename(target_platform)
 
