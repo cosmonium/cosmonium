@@ -18,10 +18,8 @@
 #
 
 
-import os
 import sys
 
-import platformdirs
 from setuptools import setup
 
 from cosmonium.version import version_str
@@ -37,8 +35,27 @@ sys.path.insert(0, 'third-party/gltf')
 
 app_name = 'cosmonium'
 
-log_filename = os.path.join(platformdirs.user_log_dir(app_name), 'output.log')
 requirements_path = None
+
+
+def get_log_filename(platform):
+    # Return the log path for the given platform.
+    # build_apps expands the variables below and resolves the '~' to the user's home directory at runtime.
+    if platform.startswith('win'):
+        return '$USER_APPDATA/{}/Logs/output.log'.format(app_name)
+    elif platform.startswith('macos'):
+        return '$HOME/Library/Logs/{}/output.log'.format(app_name)
+    else:
+        return '$HOME/.local/state/{}/log/output.log'.format(app_name)
+
+
+# Default to the host platform unless a target platform is given with -p
+if sys.platform.startswith('win'):
+    target_platform = 'win'
+elif sys.platform == 'darwin':
+    target_platform = 'macos'
+else:
+    target_platform = 'linux'
 
 include_modules = [
     'jinja2.compiler',
@@ -70,6 +87,7 @@ include_modules = [
 for index, arg in enumerate(sys.argv):
     if arg == '-p':
         platform = sys.argv[index + 1]
+        target_platform = platform
         if platform.startswith('macos'):
             pass
         elif platform.startswith('win'):
@@ -81,6 +99,8 @@ for index, arg in enumerate(sys.argv):
         else:
             pass
         break
+
+log_filename = get_log_filename(target_platform)
 
 if '--cosmonium-test' in sys.argv:
     sys.argv.remove('--cosmonium-test')
