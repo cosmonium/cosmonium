@@ -19,6 +19,7 @@
 
 
 import traceback
+import webbrowser
 
 from ... import settings
 from .uiwindow import UIWindow
@@ -29,7 +30,7 @@ try:
 
     cefpanda_valid = True
 except ModuleNotFoundError:
-    print("ERROR: cefpython3 not installed")
+    print("WARNING: cefpython3 not installed, web pages will be opened in the system browser")
 except Exception:
     print("ERROR: Could not load cefpanda")
     traceback.print_exc()
@@ -50,13 +51,32 @@ class Browser(UIWindow):
         self.layout.create()
         self.window = self.create_window_frame("Browser")
 
+    @staticmethod
+    def is_integrated_available():
+        """Return True if the integrated browser can be used on this system."""
+        return cefpanda_valid
+
+    def use_integrated(self):
+        """Return True if the url should be opened in the integrated browser."""
+        return cefpanda_valid and settings.use_integrated_browser
+
     def load(self, url):
-        if not cefpanda_valid:
-            print("CEFPanda not loaded, ignoring load url")
+        if self.use_integrated():
+            self.show()
+            self.renderer.load_url(url)
+            self.renderer.use_mouse = True
+        else:
+            self.open_system_browser(url)
+
+    def open_system_browser(self, url):
+        try:
+            opened = webbrowser.open(url, new=1)
+        except Exception:
+            print("Could not open the system browser")
+            traceback.print_exc()
             return
-        self.show()
-        self.renderer.load_url(url)
-        self.renderer.use_mouse = True
+        if not opened:
+            print("Could not open the system browser for", url)
 
     def show(self):
         if not cefpanda_valid:

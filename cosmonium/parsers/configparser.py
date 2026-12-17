@@ -107,6 +107,7 @@ class ConfigParser:
         settings.last_script_path = data.get('last-script-path', settings.last_script_path)
         settings.ui_skin_variant = data.get('skin-variant', settings.ui_skin_variant)
         settings.ui_config = data.get('config', settings.ui_config)
+        settings.use_integrated_browser = data.get('integrated-browser', settings.use_integrated_browser)
 
     def encode_ui_general(self):
         data = {}
@@ -115,6 +116,7 @@ class ConfigParser:
         data['last-script-path'] = settings.last_script_path
         data['skin-variant'] = settings.ui_skin_variant
         data['config'] = settings.ui_config
+        data['integrated-browser'] = settings.use_integrated_browser
         return data
 
     def decode_ui_hud(self, data):

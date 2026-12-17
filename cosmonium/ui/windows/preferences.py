@@ -21,6 +21,7 @@ from ...bodyclass import bodyClasses
 from ...events import EventsDispatcher
 from ...parameters import ParametersGroup, ParametricFunctionParameter, SettingParameter, UserParameter
 from ..managers.window_manager import WindowManager
+from .browser import Browser
 from .editor import ParamEditor
 
 
@@ -55,7 +56,7 @@ class Preferences(ParamEditor):
         )
 
     def make_general(self):
-        return [
+        groups = [
             ParametersGroup(
                 _('Mouse'),
                 [
@@ -70,6 +71,20 @@ class Preferences(ParamEditor):
                 ],
             ),
         ]
+        # The option is only meaningful if the integrated browser is available,
+        # otherwise web pages are always opened in the system browser
+        if Browser.is_integrated_available():
+            groups.append(
+                ParametersGroup(
+                    _('Web'),
+                    [
+                        SettingParameter(
+                            _('Use integrated browser'), 'use_integrated_browser', SettingParameter.TYPE_BOOL
+                        ),
+                    ],
+                ),
+            )
+        return groups
 
     def make_orbits(self):
         orbits = [

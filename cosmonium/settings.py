@@ -217,6 +217,8 @@ custom_ui_scale = 1.0
 ui_scale = 1.0
 show_hud = True
 show_menubar = True
+# Open web pages in the integrated browser (if available), otherwise in the system browser
+use_integrated_browser = True
 display_render_info = 'fps'
 # Name of the UI to load, under config/ui. If None, the default UI is used.
 ui_config = None
