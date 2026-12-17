@@ -28,6 +28,8 @@ try:
     import cefpanda
 
     cefpanda_valid = True
+except ModuleNotFoundError:
+    print("ERROR: cefpython3 not installed")
 except Exception:
     print("ERROR: Could not load cefpanda")
     traceback.print_exc()
