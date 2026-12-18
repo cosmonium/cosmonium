@@ -209,7 +209,14 @@ ifneq ($(PANDA3D_WHEEL),)
 else
 	@echo panda3d >> $(REQUIREMENTS)
 endif
+
+ifneq ($(filter macosx_%_x86_64,$(TARGET_PLATFORM)),)
+# pip evaluates environment markers against the host, not the target platform,
+# so the arm64-only wheels must be removed when building for x86_64
+	@grep -v 'macosx_[0-9_]*_arm64\.whl' requirements.txt >> $(REQUIREMENTS)
+else
 	@cat requirements.txt >> $(REQUIREMENTS)
+endif
 	@cat $(REQUIREMENTS)
 
 bapp: build-version $(BUILD_REQ)
