@@ -104,13 +104,18 @@ include_modules = [
     'cefpython3.cefpython_py{}{}'.format(sys.version_info.major, sys.version_info.minor),
 ]
 
+installers = {
+    'manylinux2014_x86_64': 'gztar',
+    'win_amd64': 'nsis',
+    'win32': 'nsis',
+}
+
 for index, arg in enumerate(sys.argv):
     if arg == '-p':
-        platform = sys.argv[index + 1]
-        target_platform = platform
-        if platform.startswith('macos'):
-            pass
-        elif platform.startswith('win'):
+        target_platform = sys.argv[index + 1]
+        if target_platform.startswith('macos'):
+            installers[target_platform] = 'dmg'
+        elif target_platform.startswith('win'):
             include_modules.append('win32')
             include_modules.append('win32com.gen_py')
             include_modules.append('win32com.shell')
@@ -211,13 +216,7 @@ config = {
             'bam_model_extensions': [],
         },
         'bdist_apps': {
-            'installers': {
-                'manylinux2014_x86_64': 'gztar',
-                'macosx_10_12_x86_64': 'dmg',
-                'macosx_12_0_arm64': 'dmg',
-                'win_amd64': 'nsis',
-                'win32': 'nsis',
-            }
+            'installers': installers,
         },
     },
 }

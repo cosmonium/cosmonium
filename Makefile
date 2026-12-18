@@ -68,7 +68,11 @@ ifeq ($(PLATFORM),)
            endif
         endif
         ifeq ($(UNAME_S),Darwin)
-            PLATFORM=macosx_10_12_x86_64
+            ifeq ($(shell uname -m),arm64)
+                PLATFORM=macosx_12_0_arm64
+            else
+                PLATFORM=macosx_10_12_x86_64
+            endif
         endif
     endif
 endif
@@ -83,15 +87,6 @@ ifeq ($(PLATFORM),win32)
     SOURCE_OPTIONS+=--windows-sdk $(OS_SDK)
 endif
 
-ifeq ($(PLATFORM),macosx_10_12_x86_64)
-    OS_SDK=10.12
-    SOURCE_OPTIONS+=--macosx-sdk $(OS_SDK)
-	PANDA3D_TARGET_PLATFORM=macosx_10_9_x86_64
-    ifneq ($(RELEASE),1)
-        SOURCE_OPTIONS+="--use-sdk-path"
-    endif
-endif
-
 ifeq ($(PLATFORM),)
     $(error "Unknown platform !")
 endif
@@ -99,12 +94,35 @@ endif
 # Retrieve the library directory for the current platform
 LIB_DIR=$(shell $(PYTHON) -m cosmonium.libdir $(PLATFORM))
 
+# macOS platforms are named macosx_<major>_<minor>_<arch>
+ifneq ($(filter macosx_%,$(PLATFORM)),)
+    ifneq ($(filter %_arm64,$(PLATFORM)),)
+        MACOSX_ARCH=arm64
+    else ifneq ($(filter %_x86_64,$(PLATFORM)),)
+        MACOSX_ARCH=x86_64
+    else
+        $(error "Unsupported platform $(PLATFORM), the architecture must be arm64 or x86_64")
+    endif
+    PLATFORM_WORDS=$(subst _, ,$(PLATFORM))
+    OS_SDK=$(word 2,$(PLATFORM_WORDS)).$(word 3,$(PLATFORM_WORDS))
+    SOURCE_OPTIONS+=--macosx-sdk $(OS_SDK) --macosx-arch $(MACOSX_ARCH)
+    # A module referring to the local Panda3D can run from source, but can not be bundled
+    ifneq ($(RELEASE),1)
+        SOURCE_OPTIONS+=--use-sdk-path
+    endif
+endif
+
 ifeq ($(TARGET_PLATFORM),)
   TARGET_PLATFORM=$(PLATFORM)
 endif
 
 ifeq ($(PANDA3D_TARGET_PLATFORM),)
-  PANDA3D_TARGET_PLATFORM=$(TARGET_PLATFORM)
+  ifneq ($(filter macosx_%_x86_64,$(TARGET_PLATFORM)),)
+    # The custom Panda3D wheel for Intel is only published for macOS 10.9, which also runs on later versions
+    PANDA3D_TARGET_PLATFORM=macosx_10_9_x86_64
+  else
+    PANDA3D_TARGET_PLATFORM=$(TARGET_PLATFORM)
+  endif
 endif
 
 PYTHON_ABI=`$(PYTHON) tools/pyversion.py`
