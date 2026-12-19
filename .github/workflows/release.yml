@@ -196,6 +196,10 @@ jobs:
         make PYTHON=python3 PLATFORM=macosx_10_12_x86_64 RELEASE=1 build
         make PYTHON=python3 PLATFORM=macosx_10_12_x86_64 RELEASE=1 bdist
         make shasum
+    - name: Verify application signature
+      run: |
+        # The application is signed when the dmg is created, an invalid signature is rejected by Gatekeeper
+        codesign --verify --deep --strict --verbose=2 build/macosx_10_12_x86_64/cosmonium.app
     - name: Test binary
       run: |
         cd build/macosx_10_12_x86_64/cosmonium.app/Contents/MacOS
