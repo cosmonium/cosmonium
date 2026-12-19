@@ -25,12 +25,15 @@ import os
 from direct.dist.commands import bdist_apps
 
 from tools.dist.make_dmg import create_dmg
+from tools.dist.sign_app import sign_app
 
 
 def create_dmg_installer(command, basename, build_dir):
     build_cmd = command.get_finalized_command('build_apps')
     app_name = build_cmd.macos_main_app or command.distribution.get_name()
     app_path = os.path.join(build_dir, app_name + '.app')
+    # Panda3D leaves an invalid signature in the application, which is then rejected by Gatekeeper
+    sign_app(app_path)
     return create_dmg(app_path, basename + '.dmg', command.distribution.get_name())
 
 
