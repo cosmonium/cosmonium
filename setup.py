@@ -104,6 +104,10 @@ include_modules = [
     'cefpython3.cefpython_py{}{}'.format(sys.version_info.major, sys.version_info.minor),
 ]
 
+exclude_modules = [
+    'yaml._yaml',  # A dependency conditionally import PyYAML but is not used
+]
+
 installers = {
     'manylinux2014_x86_64': 'gztar',
     'win_amd64': 'nsis',
@@ -193,6 +197,9 @@ config = {
             },
             'include_modules': {
                 '*': include_modules,
+            },
+            'exclude_modules': {
+                '*': exclude_modules,
             },
             'gui_apps': {
                 'cosmonium': 'main.py',
