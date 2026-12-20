@@ -15,7 +15,7 @@ MarkupSafe == 3.0.4
 
 mistune == 3.4.0
 
-numpy == 2.2.6
+numpy == 2.5.5
 
 platformdirs == 4.15.1 ; python_version >= "3.11"
 platformdirs == 4.12.4 ; python_version < "3.11"
