@@ -2,7 +2,7 @@
 
 dmgbuild == 1.6.7 ; sys_platform == 'darwin'
 
-packaging == 26.3
+packaging == 26.4
 
 panda3d_interrogate == 0.11.2
 
