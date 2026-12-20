@@ -101,8 +101,8 @@ include_modules = [
     'numpy._globals',
     'numpy.dtypes',
     'numpy.exceptions',
-    'cefpython3.cefpython_py{}{}'.format(sys.version_info.major, sys.version_info.minor),
 ]
+cefpython_module = 'cefpython3.cefpython_py{}{}'.format(sys.version_info.major, sys.version_info.minor)
 
 exclude_modules = [
     'yaml._yaml',  # A dependency conditionally import PyYAML but is not used
@@ -128,6 +128,12 @@ for index, arg in enumerate(sys.argv):
         else:
             pass
         break
+
+if target_platform.startswith('macos') and target_platform.endswith('_x86_64'):
+    # There is no x86_64 macOS wheel of CEF, avoind pulling in the arm64 version
+    exclude_modules += ['cefpython3']
+else:
+    include_modules.append(cefpython_module)
 
 # Add the directory of the C++ libraries of the target platform
 lib_dir = get_lib_dir(target_platform)
