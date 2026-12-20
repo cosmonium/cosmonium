@@ -6,7 +6,8 @@ packaging == 26.4
 
 panda3d_interrogate == 0.11.2
 
-pillow == 13.0.0
+pillow == 13.0.0 ; python_version >= "3.11"
+pillow == 12.3.0 ; python_version < "3.11"
 
 setuptools == 84.2.1
 
