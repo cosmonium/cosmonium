@@ -1,6 +1,6 @@
 # Build tools
 
-dmgbuild == 1.6.7 ; sys_platform == 'darwin'
+dmgbuild == 2.0.0 ; sys_platform == 'darwin'
 
 packaging == 26.4
 
