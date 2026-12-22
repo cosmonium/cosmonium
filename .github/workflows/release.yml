@@ -36,7 +36,7 @@ jobs:
         cd build/manylinux2014_x86_64
         ./cosmonium --test-start
     - name: Upload release assets
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ github.ref_name }}
         prerelease: ${{ contains(github.ref_name, 'dev') }}
@@ -110,7 +110,7 @@ jobs:
         cd build/win_amd64
         ./cosmonium.exe --test-start | Out-Null
     - name: Upload release assets
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ github.ref_name }}
         prerelease: ${{ contains(github.ref_name, 'dev') }}
@@ -205,7 +205,7 @@ jobs:
         cd build/macosx_10_12_x86_64/cosmonium.app/Contents/MacOS
         ./cosmonium --test-start
     - name: Upload release assets
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ github.ref_name }}
         prerelease: ${{ contains(github.ref_name, 'dev') }}
